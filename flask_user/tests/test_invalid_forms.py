@@ -182,8 +182,6 @@ def test_invalid_misc(app, client):
 
 
 
-# from __future__ import print_function
-#
 # from datetime import datetime
 # import time
 #

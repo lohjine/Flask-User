@@ -8,12 +8,7 @@
 
 from flask import current_app
 from flask_login import current_user
-
-# Flask-WTF v0.13 renamed Flask to FlaskForm
-try:
-    from flask_wtf import FlaskForm             # Try Flask-WTF v0.13+
-except ImportError:
-    from flask_wtf import Form as FlaskForm     # Fallback to Flask-WTF v0.12 or older
+from flask_wtf import FlaskForm
 
 from wtforms import BooleanField, HiddenField, PasswordField, SubmitField, StringField
 from wtforms import validators, ValidationError

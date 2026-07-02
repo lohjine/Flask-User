@@ -4,11 +4,7 @@
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
-try:
-    from urllib.parse import urlsplit, urlunsplit   # Python 3
-except ImportError:
-    from urlparse import urlsplit, urlunsplit       # Python 2
-
+from urllib.parse import urlsplit, urlunsplit
 
 from flask_login import current_user
 
@@ -44,7 +40,7 @@ class UserManager__Utils(object):
         return (user == None)
 
     def generate_token(self, *args):
-        """Convenience method that calls self.token_manager.generate_token(\*args)."""
+        """Convenience method that calls self.token_manager.generate_token(*args)."""
         return self.token_manager.generate_token(*args)
 
     def generate_confirm_email_token(self, object_id):

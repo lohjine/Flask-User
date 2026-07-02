@@ -4,7 +4,6 @@
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
-from __future__ import print_function
 import smtplib
 import socket
 

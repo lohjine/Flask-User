@@ -37,7 +37,7 @@ Well documented
 Additional features
 -------------------
 * **MIT License**
-* **Tested** on Python 2.6, 2.7, 3.3, 3.4, 3.5 and 3.6. Coverage: Over 90%.
+* **Tested** on Python 3.8 through 3.13. Coverage: Over 90%.
 * **Event hooking** -- Through efficient signals.
 * **Support for multiple emails per user**
 

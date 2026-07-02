@@ -7,7 +7,6 @@
     :author: Ling Thio (ling.thio@gmail.com)
     :license: Simplified BSD License, see LICENSE.txt for more details.
 """
-from __future__ import print_function
 from flask import url_for
 
 # Checks to see if response.data contains the specified string.

@@ -5,8 +5,6 @@ It uses passlib to hash and verify passwords.
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
-from __future__ import print_function
-
 from flask import current_app
 from passlib.context import CryptContext
 

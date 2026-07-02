@@ -6,19 +6,19 @@ language: python
 # Supported Python versions.
 # Please keep this list in sync with `tox.ini`.
 python:
-  - "2.7"
-  - "3.4"
-  - "3.5"
-  - "3.6"
-  - "3.7"
   - "3.8"
+  - "3.9"
+  - "3.10"
+  - "3.11"
+  - "3.12"
+  - "3.13"
 
 services: mongodb
 
 # Install test dependencies
 before_install:
   - python --version
-  - pip install pytest pytest-cov
+  - pip install "pytest>=8.2" "pytest-cov>=5"
   - pip install codecov
 
 # Install project depencies

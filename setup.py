@@ -1,5 +1,4 @@
-import sys
-from setuptools import setup
+from setuptools import find_packages, setup
 
 __title__       = 'Flask-User'
 __description__ = 'Customizable User Authentication & User Management: Register, Confirm, Login, Change username/password, Forgot password and more.'
@@ -12,14 +11,9 @@ __license__     = 'MIT'
 __copyright__   = '(c) 2013 Ling Thio'
 
 
-# Load pytest and pytest-runner only when needed:
-needs_pytest = {'pytest', 'test', 'ptr'}.intersection(sys.argv)
-pytest_runner = ['pytest-runner'] if needs_pytest else []
-
-
 # Read long description from README.rst file
 def load_readme():
-    with open('README.rst') as f:
+    with open('README.rst', encoding='utf-8') as f:
         return f.read()
 
 
@@ -40,7 +34,6 @@ setup(
         'Environment :: Web Environment',
         'Framework :: Flask',
         'Intended Audience :: Developers',
-        'License :: OSI Approved :: MIT License',
         'Natural Language :: Chinese (Simplified)',
         'Natural Language :: Dutch',
         'Natural Language :: English',
@@ -58,12 +51,12 @@ setup(
         'Natural Language :: Ukrainian',
         'Operating System :: OS Independent',
         'Programming Language :: Python',
-        'Programming Language :: Python :: 2.7',
-        'Programming Language :: Python :: 3.4',
-        'Programming Language :: Python :: 3.5',
-        'Programming Language :: Python :: 3.6',
-        'Programming Language :: Python :: 3.7',
         'Programming Language :: Python :: 3.8',
+        'Programming Language :: Python :: 3.9',
+        'Programming Language :: Python :: 3.10',
+        'Programming Language :: Python :: 3.11',
+        'Programming Language :: Python :: 3.12',
+        'Programming Language :: Python :: 3.13',
         'Topic :: Internet :: WWW/HTTP :: Dynamic Content',
         'Topic :: Security',
         'Topic :: Software Development',
@@ -71,21 +64,20 @@ setup(
         'Topic :: Software Development :: Libraries :: Python Modules',
     ],
 
-    packages=['flask_user'],
+    packages=find_packages(exclude=['flask_user.tests', 'flask_user.tests.*']),
     include_package_data=True,    # Tells setup to use MANIFEST.in
     zip_safe=False,    # Do not zip as it will make debugging harder
 
-    python_requires='>=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*',   # Python 2.7 and 3.4+
-    setup_requires=['Flask-Login',] + pytest_runner,
+    python_requires='>=3.8',
     install_requires=[
-        'bcrypt>=2.0',
-        'cryptography>=1.6',
-        'Flask>=0.9',
-        'Flask-Login>=0.2',
-        'Flask-Mail>=0.9',
-        'Flask-SQLAlchemy>=1.0',
-        'Flask-WTF>=0.9',
+        'bcrypt>=4,<5',
+        'cryptography>=42',
+        'email-validator>=2.2',
+        'Flask>=3.0,<4',
+        'Flask-Login>=0.6.3',
+        'Flask-Mail>=0.9.1',
+        'Flask-SQLAlchemy>=3.1',
+        'Flask-WTF>=1.2',
         'passlib>=1.7',
     ],
-    tests_require=['pytest'],
 )

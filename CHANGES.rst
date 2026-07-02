@@ -23,6 +23,12 @@ For non-customized Flask-User apps, the porting is relatively straightforward.
 See the 'Porting from v0.6 to v1.0+' section in our docs.
 
 * Unreleased:
+    * Dropped Python 2 and legacy Python 3 classifier support. The package now
+      declares Python 3.8+ support and uses a Python 3-only tox matrix.
+    * Removed Python 2 urllib and Flask-WTF import fallbacks and obsolete
+      ``from __future__ import print_function`` imports.
+    * Updated development dependency floors for the modern Flask 3 and
+      Flask-SQLAlchemy 3 stack.
     * Scoped built-in account action tokens by purpose so confirmation, reset
       password, and invitation links cannot be used interchangeably.
     * Reset password tokens now include the current password hash suffix, so

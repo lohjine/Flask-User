@@ -1,7 +1,5 @@
 """ This module implements the DBAdapter interface for Pynamo (which uses DynamoDB)"""
 
-from __future__ import print_function
-
 # Non-system imports are moved into the methods to make them an optional requirement
 
 from flask_user.db_adapters import DbAdapterInterface

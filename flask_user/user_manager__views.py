@@ -5,10 +5,7 @@
 # Copyright (c) 2013 Ling Thio
 
 from datetime import datetime
-try:
-    from urllib.parse import quote, unquote    # Python 3
-except ImportError:
-    from urllib import quote, unquote          # Python 2
+from urllib.parse import quote, unquote
 
 from flask import current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_user, logout_user
