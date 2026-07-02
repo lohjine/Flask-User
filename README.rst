@@ -42,7 +42,10 @@ Customizable, yet Ready to use
 * **Largely Configurable** -- By overriding configuration settings.
 * **Fully Customizable** -- By overriding methods and properties.
 * **Ready to use** -- Through sensible defaults.
-* Supports **SQL** and **MongoDB** databases.
+* Supports **SQL** databases via Flask-SQLAlchemy.
+* Includes legacy optional adapters for MongoDB, DynamoDB/PynamoDB, SendGrid,
+  and sendmail. These adapters are not installed by default and should be
+  treated as integration-specific paths that need local verification.
 
 
 Well documented
@@ -66,6 +69,17 @@ Minimal Requirements
 - Flask-Login 0.2+
 - Flask-WTF 0.9+
 - passlib 1.7+
+
+Optional Requirements
+---------------------
+The default install targets the SQLAlchemy and SMTP path. Optional integrations
+are available as extras when an application explicitly uses them::
+
+    pip install Flask-User[mongo]
+    pip install Flask-User[pynamodb]
+    pip install Flask-User[dynamodb]
+    pip install Flask-User[sendgrid]
+    pip install Flask-User[sendmail]
 
 Alternatives
 ------------

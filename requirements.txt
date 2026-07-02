@@ -13,13 +13,14 @@ Flask-WTF>=1.2
 # SQLAlchemy testing
 Flask-SQLAlchemy>=3.1
 
-# Mongo DB testing
-#MongoEngine
-#Flask-MongoEngine
+# Optional DB adapter testing. Install explicitly when exercising those paths:
+#   pip install -e ".[mongo]"
+#   pip install -e ".[pynamodb]"
+#   pip install -e ".[dynamodb]"
 
-# EmailAdapter testing
-#sendgrid
-#Flask-Sendmail
+# Optional EmailAdapter testing. Install explicitly when exercising those paths:
+#   pip install -e ".[sendgrid]"
+#   pip install -e ".[sendmail]"
 
 # Development packages
 pytest>=8.2

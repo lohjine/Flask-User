@@ -80,4 +80,30 @@ setup(
         'Flask-WTF>=1.2',
         'passlib>=1.7',
     ],
+    extras_require={
+        'mongo': [
+            'Flask-MongoEngine',
+            'mongoengine',
+        ],
+        'pynamodb': [
+            'pynamodb',
+        ],
+        'dynamodb': [
+            'Flask-Flywheel',
+        ],
+        'sendgrid': [
+            'sendgrid',
+        ],
+        'sendmail': [
+            'Flask-Sendmail',
+        ],
+        'all-optional': [
+            'Flask-MongoEngine',
+            'mongoengine',
+            'pynamodb',
+            'Flask-Flywheel',
+            'sendgrid',
+            'Flask-Sendmail',
+        ],
+    },
 )

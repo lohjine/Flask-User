@@ -29,6 +29,9 @@ See the 'Porting from v0.6 to v1.0+' section in our docs.
       ``from __future__ import print_function`` imports.
     * Updated development dependency floors for the modern Flask 3 and
       Flask-SQLAlchemy 3 stack.
+    * Moved legacy optional database and email integrations into explicit
+      packaging extras and documented SQLAlchemy/SMTP as the maintained default
+      path.
     * Scoped built-in account action tokens by purpose so confirmation, reset
       password, and invitation links cannot be used interchangeably.
     * Reset password tokens now include the current password hash suffix, so

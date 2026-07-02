@@ -24,7 +24,16 @@ Flask-User makes use of DbAdapters to support different databases.
 It ships with a SQLDbAdapter to support a wide range of SQL databases via Flask-SQLAlchemy
 (Firebird, Microsoft SQL Server, MySQL, Oracle, PostgreSQL, SQLite, Sybase and more).
 
-It ships with a MongoDbAdapter to support MongoDB databases via Flask-MongoEngine.
+SQLAlchemy is the maintained and tested default path for the modern Flask stack.
+
+It also ships with legacy optional adapters for MongoDB via Flask-MongoEngine,
+DynamoDB via Flask-Flywheel, and DynamoDB via PynamoDB. These integrations are
+not installed by default. Install the matching extra and verify against your
+database/service before relying on them in an application::
+
+    pip install Flask-User[mongo]
+    pip install Flask-User[dynamodb]
+    pip install Flask-User[pynamodb]
 
 Custom DbAdapters can be implemented to support other Databases.
 
@@ -33,8 +42,14 @@ Supported Email Mailers
 -----------------------
 Flask-User makes use of EmailAdapters to send email via several platforms.
 
-It ships with a SMTPEmailAdapter a SendmailEmailAdapter and a SendGridEmailAdapter
-to send emails via SMTP, ``sendmail`` and SendGrid.
+It ships with a SMTPEmailAdapter, a SendmailEmailAdapter, and a SendGridEmailAdapter
+to send emails via SMTP, ``sendmail``, and SendGrid.
+
+SMTP through Flask-Mail is the default path. SendGrid and sendmail are optional
+adapters and require their matching extras before use::
+
+    pip install Flask-User[sendgrid]
+    pip install Flask-User[sendmail]
 
 Custom EmailAdapters can be implemented to support other Email Mailers.
 

@@ -24,6 +24,12 @@ Flask-User works with the SMTPEmailAdapter by default, but another EmailAdapter 
     from flask_user.email_adapters import SendgridEmailAdapter
     user_manager.email_adapter = SendgridEmailAdapter(app)
 
+SendGrid and sendmail dependencies are optional. Install the matching extra
+before configuring those adapters::
+
+    pip install Flask-User[sendgrid]
+    pip install Flask-User[sendmail]
+
 
 --------
 
