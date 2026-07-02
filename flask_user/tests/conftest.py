@@ -15,12 +15,15 @@ def app(request):
         SERVER_NAME='localhost'  # Enable url_for() without request context
     )
 
-    # Create app with test settings
-    init_app(the_app, test_config)
+    # Apply URL-building config before pushing the context.
+    the_app.config.update(test_config)
 
     # Establish an application context before running the tests.
     ctx = the_app.app_context()
     ctx.push()
+
+    # Create app with test settings
+    init_app(the_app, test_config)
 
     def teardown():
         ctx.pop()
@@ -50,18 +53,20 @@ def db(app, request):
 @pytest.fixture(scope='function')
 def session(db, request):
     """Creates a new database session for a test."""
+    from sqlalchemy.orm import scoped_session, sessionmaker
+
     connection = db.engine.connect()
     transaction = connection.begin()
 
-    options = dict(bind=connection, binds={})
-    session = db.create_scoped_session(options=options)
-
+    original_session = db.session
+    session = scoped_session(sessionmaker(bind=connection))
     db.session = session
 
     def teardown():
+        session.remove()
         transaction.rollback()
         connection.close()
-        session.remove()
+        db.session = original_session
 
     request.addfinalizer(teardown)
     return session

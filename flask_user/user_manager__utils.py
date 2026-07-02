@@ -61,6 +61,11 @@ class UserManager__Utils(object):
 
         Override this method if you need to allow a list of safe hostnames.
         """
+        if isinstance(url, bytes):
+            url = url.decode()
+
+        if not url or url == "b''":
+            return '/'
 
         # Split the URL into scheme, netloc, path, query and fragment
         parts = list(urlsplit(url))

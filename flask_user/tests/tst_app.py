@@ -1,8 +1,13 @@
 import os
 import datetime
 from flask import Flask, render_template_string, request
-from flask_babelex import Babel
-from flask_user import login_required, roles_required, UserManager, UserMixin
+try:
+    from flask_babelex import Babel
+except ImportError:
+    class Babel(object):
+        def __init__(self, app=None):
+            pass
+from flask_user import ConfigError, login_required, roles_required, UserManager, UserMixin
 
 ORM_type = 'SQLAlchemy'   # SQLAlchemy  or MongoEngine
 # ORM_type = 'MongoEngine'   # SQLAlchemy  or MongoEngine
@@ -150,9 +155,11 @@ class CustomUserManager(UserManager):
         from flask_user.email_adapters import SendmailEmailAdapter
         from flask_user.email_adapters import SendgridEmailAdapter
         from flask_user.email_adapters import SMTPEmailAdapter
-        email_adapter = SendmailEmailAdapter(app)
-        email_adapter = SendgridEmailAdapter(app)
-        email_adapter = SMTPEmailAdapter(app)
+        for EmailAdapterClass in (SendmailEmailAdapter, SendgridEmailAdapter, SMTPEmailAdapter):
+            try:
+                EmailAdapterClass(app)
+            except ConfigError:
+                pass
 
 
 def init_app(app, test_config=None):                # For automated tests

@@ -45,7 +45,7 @@ class SQLDbAdapter(DbAdapterInterface):
         | Returns object on success.
         | Returns None otherwise.
         """
-        return ObjectClass.query.get(id)
+        return self.db.session.get(ObjectClass, id)
 
     def find_objects(self, ObjectClass, **kwargs):
         """ Retrieve all objects of type ``ObjectClass``,
