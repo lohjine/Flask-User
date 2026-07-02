@@ -47,6 +47,18 @@ class UserManager__Utils(object):
         """Convenience method that calls self.token_manager.generate_token(\*args)."""
         return self.token_manager.generate_token(*args)
 
+    def generate_confirm_email_token(self, object_id):
+        """Generate a purpose-scoped email confirmation token."""
+        return self.generate_token('confirm_email', object_id)
+
+    def generate_invite_token(self, user_invitation_id):
+        """Generate a purpose-scoped invitation token."""
+        return self.generate_token('invite_user', user_invitation_id)
+
+    def generate_reset_password_token(self, user):
+        """Generate a reset token that is invalidated by password changes."""
+        return self.generate_token('reset_password', user.id, user.password[-8:])
+
     def hash_password(self, password):
         """Convenience method that calls self.password_manager.hash_password(password)."""
         return self.password_manager.hash_password(password)
@@ -90,3 +102,21 @@ class UserManager__Utils(object):
     def verify_token(self, token, expiration_in_seconds=None):
         """Convenience method that calls self.token_manager.verify_token(token, expiration_in_seconds)."""
         return self.token_manager.verify_token(token, expiration_in_seconds)
+
+    def verify_confirm_email_token(self, token):
+        """Verify and decode a purpose-scoped email confirmation token."""
+        return self._verify_purpose_token(token, 'confirm_email', self.USER_CONFIRM_EMAIL_EXPIRATION)
+
+    def verify_invite_token(self, token):
+        """Verify and decode a purpose-scoped invitation token."""
+        return self._verify_purpose_token(token, 'invite_user', self.USER_INVITE_EXPIRATION)
+
+    def verify_reset_password_token(self, token):
+        """Verify and decode a purpose-scoped reset password token."""
+        return self._verify_purpose_token(token, 'reset_password', self.USER_RESET_PASSWORD_EXPIRATION)
+
+    def _verify_purpose_token(self, token, purpose, expiration_in_seconds):
+        data_items = self.verify_token(token, expiration_in_seconds)
+        if not data_items or data_items[0] != purpose:
+            return None
+        return data_items[1:]

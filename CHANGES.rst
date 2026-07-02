@@ -22,6 +22,11 @@ For all of the above we finally had to break compatibility with **v0.6 (stable)*
 For non-customized Flask-User apps, the porting is relatively straightforward.
 See the 'Porting from v0.6 to v1.0+' section in our docs.
 
+* Unreleased:
+    * Scoped built-in account action tokens by purpose so confirmation, reset
+      password, and invitation links cannot be used interchangeably.
+    * Reset password tokens now include the current password hash suffix, so
+      they are invalidated after a password change.
 * v1.0.2.3:
     * Display "flash" message when change password fails
       (see `#239 <https://github.com/lingthio/Flask-User/issues/239>`_).

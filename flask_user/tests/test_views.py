@@ -110,7 +110,7 @@ def test_confirm_email_view(app, client):
 
 
     # Generate confirmation token for user 1
-    confirmation_token = um.generate_token(user.id)
+    confirmation_token = um.generate_confirm_email_token(user.id)
 
     # GET with invalid token
     url = url_for('user.confirm_email', token='INVALID_TOKEN')
@@ -262,7 +262,7 @@ def test_register_view(app, client):
     client.get_invalid_page(url, 'Invalid invitation token')
 
     # GET with USER_REQUIRE_INVITATION and a valid token
-    token = um.token_manager.generate_token(user_invitation.id)
+    token = um.generate_invite_token(user_invitation.id)
     url = url_for('user.register', token=token)
     client.get_valid_page(url)
 
@@ -314,7 +314,7 @@ def test_reset_password_view(app, client):
     um.USER_ENABLE_FORGOT_PASSWORD = True
 
     old_password_hash = user.password
-    token = um.generate_token(user.id)
+    token = um.generate_reset_password_token(user)
 
     # GET with invalid token
     url = url_for('user.reset_password', token='INVALID_TOKEN')
@@ -322,24 +322,84 @@ def test_reset_password_view(app, client):
 
     # GET with valid token
     url = url_for('user.reset_password', token=token)
-    token = um.generate_token(user.id)
+    token = um.generate_reset_password_token(user)
     client.get_valid_page(url)
 
     # POST with USER_AUTO_LOGIN_AFTER_RESET_PASSWORD=False
-    url = url_for('user.reset_password', token=token)
     um.USER_AUTO_LOGIN_AFTER_RESET_PASSWORD = False
-    token = um.generate_token(user.id)
+    token = um.generate_reset_password_token(user)
+    url = url_for('user.reset_password', token=token)
     client.post_valid_form(url, new_password='Password9')
 
     # POST with USER_AUTO_LOGIN_AFTER_RESET_PASSWORD=True
     um.USER_AUTO_LOGIN_AFTER_RESET_PASSWORD = True
-    token = um.generate_token(user.id)
+    token = um.generate_reset_password_token(user)
+    url = url_for('user.reset_password', token=token)
     client.post_valid_form(url, new_password='Password9')
 
     # Verify operations
     assert user.password!=old_password_hash
 
     # Restore password
+    user.password = old_password_hash
+    db_adapter.commit()
+
+
+def test_account_action_tokens_are_purpose_scoped(app, client):
+    user = utils_prepare_user(app)
+
+    um = app.user_manager
+    db_manager = um.db_manager
+    db_adapter = db_manager.db_adapter
+
+    um.USER_ENABLE_EMAIL = True
+    um.USER_ENABLE_CONFIRM_EMAIL = True
+    um.USER_ENABLE_FORGOT_PASSWORD = True
+    um.USER_ENABLE_INVITE_USER = True
+    um.USER_REQUIRE_INVITATION = True
+
+    UserInvitation = db_manager.UserInvitationClass
+    user_invitation = UserInvitation(email='scoped-invite@example.com', invited_by_user=user)
+    db_adapter.add_object(user_invitation)
+    db_adapter.commit()
+
+    confirm_token = um.generate_confirm_email_token(user.id)
+    reset_token = um.generate_reset_password_token(user)
+    invite_token = um.generate_invite_token(user_invitation.id)
+
+    client.get_invalid_page(
+        url_for('user.confirm_email', token=reset_token),
+        'Invalid confirmation token.')
+    client.get_invalid_page(
+        url_for('user.reset_password', token=confirm_token),
+        'Your reset password token is invalid')
+    client.get_invalid_page(
+        url_for('user.register', token=reset_token),
+        'Invalid invitation token')
+    client.get_invalid_page(
+        url_for('user.reset_password', token=invite_token),
+        'Your reset password token is invalid')
+
+
+def test_reset_password_token_is_invalid_after_password_change(app, client):
+    user = utils_prepare_user(app)
+
+    um = app.user_manager
+    db_adapter = um.db_manager.db_adapter
+
+    um.USER_ENABLE_EMAIL = True
+    um.USER_ENABLE_FORGOT_PASSWORD = True
+
+    old_password_hash = user.password
+    token = um.generate_reset_password_token(user)
+
+    user.password = um.hash_password('Password2')
+    db_adapter.commit()
+
+    client.get_invalid_page(
+        url_for('user.reset_password', token=token),
+        'Your reset password token is invalid')
+
     user.password = old_password_hash
     db_adapter.commit()
 

@@ -163,9 +163,7 @@ class UserManager__Views(object):
     def confirm_email_view(self, token):
         """ Verify email confirmation token and activate the user account."""
         # Verify token
-        data_items = self.token_manager.verify_token(
-            token,
-            self.USER_CONFIRM_EMAIL_EXPIRATION)
+        data_items = self.verify_confirm_email_token(token)
 
         # Retrieve user, user_email by ID
         user = None
@@ -445,7 +443,7 @@ class UserManager__Views(object):
 
         user_invitation = None
         if invite_token and self.db_manager.UserInvitationClass:
-            data_items = self.token_manager.verify_token(invite_token, self.USER_INVITE_EXPIRATION)
+            data_items = self.verify_invite_token(invite_token)
             if data_items:
                 user_invitation_id = data_items[0]
                 user_invitation = self.db_manager.get_user_invitation_by_id(user_invitation_id)
@@ -555,21 +553,22 @@ class UserManager__Views(object):
         if self.call_or_get(current_user.is_authenticated):
             logout_user()
 
-        data_items = self.token_manager.verify_token(
-            token,
-            self.USER_RESET_PASSWORD_EXPIRATION)
+        data_items = self.verify_reset_password_token(token)
 
         user = None
         if data_items:
             # Get User by user ID
             user_id = data_items[0]
             user = self.db_manager.get_user_by_id(user_id)
+            if not user or len(data_items) < 2 or user.password[-8:] != data_items[1]:
+                user = None
 
             # Mark email as confirmed
-            user_or_user_email_object = self.db_manager.get_primary_user_email_object(user)
-            user_or_user_email_object.email_confirmed_at = datetime.utcnow()
-            self.db_manager.save_object(user_or_user_email_object)
-            self.db_manager.commit()
+            if user:
+                user_or_user_email_object = self.db_manager.get_primary_user_email_object(user)
+                user_or_user_email_object.email_confirmed_at = datetime.utcnow()
+                self.db_manager.save_object(user_or_user_email_object)
+                self.db_manager.commit()
 
         if not user:
             flash(_('Your reset password token is invalid.'), 'error')
