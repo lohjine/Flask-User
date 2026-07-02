@@ -72,7 +72,7 @@ def session(db, request):
     request.addfinalizer(teardown)
     return session
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='function')
 def client(app, db, request):
     return TstClient(app.test_client(), db)
 

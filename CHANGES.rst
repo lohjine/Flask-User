@@ -36,6 +36,11 @@ See the 'Porting from v0.6 to v1.0+' section in our docs.
       password, and invitation links cannot be used interchangeably.
     * Reset password tokens now include the current password hash suffix, so
       they are invalidated after a password change.
+    * Preserved field-level validation errors on failed change-password
+      submissions and fixed library test client isolation for modern pytest.
+    * Replaced active ``datetime.utcnow()`` usage in library views and tests
+      with UTC-aware timestamp creation while storing the existing naive UTC
+      values.
 * v1.0.2.3:
     * Display "flash" message when change password fails
       (see `#239 <https://github.com/lingthio/Flask-User/issues/239>`_).

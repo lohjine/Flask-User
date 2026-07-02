@@ -2,6 +2,10 @@ import datetime
 
 from flask_login import login_user, current_user
 
+
+def utcnow():
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
 def utils_prepare_user(app):
     um = app.user_manager
     db_manager=um.db_manager
@@ -20,7 +24,7 @@ def utils_prepare_user(app):
     test_user.active = True
     test_user.username = 'testuser'
     test_user.email = 'testuser@example.com'
-    test_user.email_confirmed_at = datetime.datetime.utcnow()
+    test_user.email_confirmed_at = utcnow()
     test_user.first_name = 'Firstname'
     test_user.last_name = 'Lastname'
     db_adapter.save_object(test_user)

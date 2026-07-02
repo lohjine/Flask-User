@@ -5,6 +5,10 @@ from flask_login import login_user, logout_user
 
 from flask_user import login_required, roles_accepted, roles_required, allow_unconfirmed_email
 
+
+def utcnow():
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
 def test_decorators(app, request):
 
     # Setup view functions with decorators
@@ -96,7 +100,7 @@ def test_decorators(app, request):
         assert roles_required_without() == 'view'
 
         # Test decorators with a logged in user with a confirmed email
-        user.email_confirmed_at = datetime.datetime.utcnow()
+        user.email_confirmed_at = utcnow()
         assert login_required_view() == 'view'
         assert without_view() == 'view'
         assert login_required_without() == 'view'

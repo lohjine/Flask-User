@@ -4,6 +4,10 @@ from flask import url_for
 
 from .utils import utils_prepare_user
 
+
+def utcnow():
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
 # NB: This test MUST be the FIRST function in this file
 def test_login_view(app, client):
     user = utils_prepare_user(app)
@@ -30,7 +34,7 @@ def test_login_view(app, client):
     db_adapter.commit()
     um.USER_ENABLE_CONFIRM_EMAIL = True
     client.post_invalid_form(url, 'Your email address has not yet been confirmed', username=user.username, password='Password1')
-    user.email_confirmed_at = datetime.datetime.utcnow()
+    user.email_confirmed_at = utcnow()
     db_adapter.commit()
 
     # POST with username
@@ -163,7 +167,7 @@ def test_email_action_view(app, client):
     user_email1 = UserEmail(
         user=user,
         email='testuser1@example.com',
-        email_confirmed_at=datetime.datetime.utcnow(),
+        email_confirmed_at=utcnow(),
         is_primary=True,
     )
     app.db.session.add(user_email1)

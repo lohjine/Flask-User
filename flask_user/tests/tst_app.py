@@ -12,6 +12,10 @@ from flask_user import ConfigError, login_required, roles_required, UserManager,
 ORM_type = 'SQLAlchemy'   # SQLAlchemy  or MongoEngine
 # ORM_type = 'MongoEngine'   # SQLAlchemy  or MongoEngine
 
+
+def utcnow():
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
 # Use "mongod -dbpath ~/mongodb/data/db" to start the MongoDB deamon
 
 # Setup Flask
@@ -199,7 +203,7 @@ def init_app(app, test_config=None):                # For automated tests
 
     # Create regular 'member' user
     user = db_manager.add_user(username='member', email='member@example.com',
-            password=user_manager.hash_password('Password1'), email_confirmed_at=datetime.datetime.utcnow())
+            password=user_manager.hash_password('Password1'), email_confirmed_at=utcnow())
     db_manager.commit()
 
     # Create 'user007' user with 'secret' and 'agent' roles

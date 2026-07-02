@@ -4,7 +4,7 @@
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import quote, unquote
 
 from flask import current_app, flash, redirect, render_template, request, url_for
@@ -13,6 +13,10 @@ from flask_login import current_user, login_user, logout_user
 from .decorators import login_required
 from . import signals
 from .translation_utils import gettext as _    # map _() to gettext()
+
+
+def utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 # This class mixes into the UserManager class.
@@ -92,7 +96,8 @@ class UserManager__Views(object):
         if request.method == 'POST':
             if not form.validate():
                 flash(_('There was an error changing your password.'), 'error')
-                return redirect(url_for('user.change_password'))
+                self.prepare_domain_translations()
+                return render_template(self.USER_CHANGE_PASSWORD_TEMPLATE, form=form)
 
             # Hash password
             new_password = form.new_password.data
@@ -173,7 +178,7 @@ class UserManager__Views(object):
             return redirect(url_for('user.login'))
 
         # Set UserEmail.email_confirmed_at
-        user_email.email_confirmed_at=datetime.utcnow()
+        user_email.email_confirmed_at=utcnow()
         self.db_manager.save_user_and_user_email(user, user_email)
         self.db_manager.commit()
 
@@ -473,7 +478,7 @@ class UserManager__Views(object):
             # but only when they register with an email that matches their invitation.
             if user_invitation:
                 if user_invitation.email.lower() == register_form.email.data.lower():
-                    user_email.email_confirmed_at=datetime.utcnow()
+                    user_email.email_confirmed_at=utcnow()
                     request_email_confirmation = False
 
             self.db_manager.save_user_and_user_email(user, user_email)
@@ -563,7 +568,7 @@ class UserManager__Views(object):
             # Mark email as confirmed
             if user:
                 user_or_user_email_object = self.db_manager.get_primary_user_email_object(user)
-                user_or_user_email_object.email_confirmed_at = datetime.utcnow()
+                user_or_user_email_object.email_confirmed_at = utcnow()
                 self.db_manager.save_object(user_or_user_email_object)
                 self.db_manager.commit()
 
