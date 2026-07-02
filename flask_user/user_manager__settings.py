@@ -61,6 +61,10 @@ class UserManager__Settings(object):
     #: The application name displayed in email templates and page template footers.
     USER_APP_NAME = 'USER_APP_NAME'
 
+    #: Allow legacy token key derivation when SECRET_KEY is shorter than 32 bytes.
+    #: Keep this False in production.
+    USER_ALLOW_SHORT_SECRET_KEY = False
+
     #: The application version displayed in page template footers.
     USER_APP_VERSION = "v1.0"
 

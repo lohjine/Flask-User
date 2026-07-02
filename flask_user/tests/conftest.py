@@ -12,7 +12,8 @@ def app(request):
         WTF_CSRF_ENABLED=False,  # Disable CSRF token in Flask-Wtf
         LOGIN_DISABLED=False,    # Enable @register_required while app.testing=True
         MAIL_SUPPRESS_SEND=True, # Suppress the sending of emails
-        SERVER_NAME='localhost'  # Enable url_for() without request context
+        SERVER_NAME='localhost', # Enable url_for() without request context
+        USER_ALLOW_SHORT_SECRET_KEY=True,
     )
 
     # Apply URL-building config before pushing the context.

@@ -42,9 +42,14 @@ class TokenManager(object):
         if not flask_secret_key:
             raise ConfigError('Config setting SECRET_KEY is missing.')
 
-        # Print a warning if SECRET_KEY is too short
+        # Require enough key material for Fernet unless legacy behavior is
+        # explicitly enabled by the application.
         key = flask_secret_key.encode()
         if len(key)<32:
+            if not app.config.get('USER_ALLOW_SHORT_SECRET_KEY', False):
+                raise ConfigError(
+                    'Config setting SECRET_KEY must be at least 32 bytes for Flask-User tokens. '
+                    'Set USER_ALLOW_SHORT_SECRET_KEY=True only to preserve legacy padded-key behavior.')
             print('WARNING: Flask-User TokenManager: SECRET_KEY is shorter than 32 bytes.')
             key = key + b' '*32    # Make sure the key is at least 32 bytes long
 
