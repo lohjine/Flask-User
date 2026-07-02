@@ -185,7 +185,7 @@ class UserManager__Settings(object):
     #:
     #: .. This hack shows a header above the _next_ section
     #:     URL settings
-    USER_PASSLIB_CRYPTCONTEXT_KEYWORDS = dict()
+    USER_PASSLIB_CRYPTCONTEXT_KEYWORDS = dict(bcrypt__rounds=12)
 
     USER_CHANGE_PASSWORD_URL = '/user/change-password' #:
     USER_CHANGE_USERNAME_URL = '/user/change-username' #:
