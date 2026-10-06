@@ -23,6 +23,10 @@ For non-customized Flask-User apps, the porting is relatively straightforward.
 See the 'Porting from v0.6 to v1.0+' section in our docs.
 
 * Unreleased:
+    * Fixed open redirects through ``make_safe_url`` (PYSEC-2021-337): URLs
+      whose host is hidden behind backslashes, extra slashes, percent-encoded
+      separators, or control characters now resolve to ``/`` instead of
+      leaving the site. Covered by ``flask_user/tests/test_safe_url.py``.
     * Dropped Python 2 and legacy Python 3 classifier support. The package now
       declares Python 3.8+ support and uses a Python 3-only tox matrix.
     * Removed Python 2 urllib and Flask-WTF import fallbacks and obsolete

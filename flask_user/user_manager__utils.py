@@ -4,7 +4,7 @@
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from flask_login import current_user
 
@@ -75,14 +75,28 @@ class UserManager__Utils(object):
         if not url or url == "b''":
             return '/'
 
-        # Split the URL into scheme, netloc, path, query and fragment
-        parts = list(urlsplit(url))
+        # Browsers treat backslashes as slashes and "//host" as another host, and
+        # urlsplit() does not see hosts hidden that way (PYSEC-2021-337). Reject
+        # anything that could leave the site instead of trying to repair it.
+        url = str(url).strip()
+        decoded_url = unquote(url)
+        if '\\' in decoded_url or decoded_url.startswith('//') \
+                or any(ord(character) < 32 for character in decoded_url):
+            return '/'
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            return '/'
+        decoded_path = unquote(parts.path)
+        if '\\' in decoded_path or decoded_path.startswith('//') \
+                or any(ord(character) < 32 for character in decoded_path):
+            return '/'
 
-        # Clear scheme and netloc and rebuild URL
-        parts[0] = ''   # Empty scheme
-        parts[1] = ''   # Empty netloc (hostname:port)
-        safe_url = urlunsplit(parts)
-        return safe_url
+        # Keep only the local path, query and fragment.
+        path = parts.path or '/'
+        if not path.startswith('/'):
+            return '/'
+        return urlunsplit(('', '', path, parts.query, parts.fragment))
 
     def prepare_domain_translations(self):
         """Set domain_translations for current request context."""
