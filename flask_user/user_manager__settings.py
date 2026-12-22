@@ -55,6 +55,8 @@ class UserManager__Settings(object):
     #:     Generic settings and their defaults
     USER_ENABLE_REMEMBER_ME = True
 
+    #: | Sign in with Auth0 instead of a login form.
+    #: | Depends on AUTH0_DOMAIN, AUTH0_CLIENT_ID and AUTH0_CLIENT_SECRET. See example_apps/auth0_app.py.
     USER_ENABLE_AUTH0 = False
 
 
@@ -73,9 +75,6 @@ class UserManager__Settings(object):
 
     #: Copyright year displayed in page template footers.
     USER_COPYRIGHT_YEAR = 2019
-
-    #: Automatic sign-in if the user session has not expired.
-    USER_AUTO_LOGIN = True
 
     #: Automatic sign-in after a user confirms their email address.
     USER_AUTO_LOGIN_AFTER_CONFIRM = True
@@ -143,7 +142,9 @@ class UserManager__Settings(object):
     #: | Affects registration, change password and reset password forms.
     USER_REQUIRE_RETYPE_PASSWORD = True
 
-    #: | Show 'Email does not exist' message instead of 'Incorrect Email or password'.
+    #: | Show 'Email does not exist' message instead of 'Incorrect Email or password',
+    #: | and 'This Email is already in use' when registering.
+    #: | When False, the owner of a registered email address is informed by email instead.
     #: | Depends on USER_ENABLE_EMAIL=True.
     USER_SHOW_EMAIL_DOES_NOT_EXIST = False
 
@@ -187,6 +188,8 @@ class UserManager__Settings(object):
     #:     URL settings
     USER_PASSLIB_CRYPTCONTEXT_KEYWORDS = dict(bcrypt__rounds=12)
 
+    USER_AUTH0_SIGN_IN_URL = '/user/auth0/sign-in' #:
+    USER_AUTH0_CALLBACK_URL = '/callbacks/auth0' #:
     USER_CHANGE_PASSWORD_URL = '/user/change-password' #:
     USER_CHANGE_USERNAME_URL = '/user/change-username' #:
     USER_CONFIRM_EMAIL_URL = '/user/confirm-email/<token>' #:
@@ -223,6 +226,7 @@ class UserManager__Settings(object):
     #:     Email template file settings
     USER_RESET_PASSWORD_TEMPLATE = 'flask_user/reset_password.html'
 
+    USER_ALREADY_REGISTERED_EMAIL_TEMPLATE = 'flask_user/emails/already_registered' #:
     USER_CONFIRM_EMAIL_TEMPLATE = 'flask_user/emails/confirm_email' #:
     USER_INVITE_USER_EMAIL_TEMPLATE = 'flask_user/emails/invite_user' #:
     USER_PASSWORD_CHANGED_EMAIL_TEMPLATE = 'flask_user/emails/password_changed' #:

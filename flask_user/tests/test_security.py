@@ -14,7 +14,7 @@ from flask_user import EmailError, UserManager, UserMixin, current_user, login_r
 NOW = datetime.datetime(2026, 1, 1)
 
 
-def make_app(multiple_emails=False, **config):
+def make_app(multiple_emails=False, invitations=False, **config):
     app = Flask(__name__)
     app.config.update(dict(
         SECRET_KEY='a-secret-key-for-automated-tests-only',
@@ -24,6 +24,7 @@ def make_app(multiple_emails=False, **config):
         USER_EMAIL_SENDER_EMAIL='noreply@example.com',
         USER_ENABLE_USERNAME=False,
         USER_ENABLE_MULTIPLE_EMAILS=multiple_emails,
+        USER_ENABLE_INVITE_USER=invitations,
         USER_PASSLIB_CRYPTCONTEXT_KEYWORDS=dict(bcrypt__rounds=4),  # Fast
     ), **config)
     db = SQLAlchemy(app)
@@ -45,10 +46,17 @@ def make_app(multiple_emails=False, **config):
         email_confirmed_at = db.Column(db.DateTime())
         is_primary = db.Column(db.Boolean(), nullable=False, default=False)
 
-    user_manager = UserManager(app, db, User, UserEmailClass=UserEmail if multiple_emails else None)
+    class UserInvitation(db.Model):
+        id = db.Column(db.Integer, primary_key=True)
+        email = db.Column(db.String(255), nullable=False)
+        invited_by_user_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+
+    user_manager = UserManager(app, db, User, UserEmailClass=UserEmail if multiple_emails else None,
+                               UserInvitationClass=UserInvitation if invitations else None)
     app.mailbox = []
-    user_manager.email_adapter.send_email_message = \
-        lambda recipient, subject, html, text, *sender: app.mailbox.append((recipient, subject, text))
+    if user_manager.USER_ENABLE_EMAIL:
+        user_manager.email_adapter.send_email_message = \
+            lambda recipient, subject, html, text, *sender: app.mailbox.append((recipient, subject, text))
 
     @app.route('/')
     def home():
@@ -290,11 +298,11 @@ def test_reset_password_confirms_the_email_that_received_the_link():
     app.t.add(app.t.UserEmail, user_id=user_id, email='primary@example.com', is_primary=True)
     app.t.add(app.t.UserEmail, user_id=user_id, email='second@example.com')
     client = app.test_client()
-    client.post('/user/forgot-password', data=dict(email='second@example.com'))
+    client.post('/user/forgot-password', data=dict(email='primary@example.com'))
     client.post(mailed_path(app), data=dict(new_password='Password2', retype_password='Password2'))
 
-    assert app.t.value(app.t.UserEmail, 1, 'email_confirmed_at') is None
-    assert app.t.value(app.t.UserEmail, 2, 'email_confirmed_at')
+    assert app.t.value(app.t.UserEmail, 1, 'email_confirmed_at')
+    assert app.t.value(app.t.UserEmail, 2, 'email_confirmed_at') is None
 
 
 def test_forms_support_validate_on_submit(app):

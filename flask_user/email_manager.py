@@ -6,7 +6,7 @@ It uses the EmailAdapter interface to send emails.
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
-from flask import render_template, url_for
+from flask import current_app, render_template, url_for
 
 from flask_user import ConfigError
 
@@ -65,13 +65,25 @@ class EmailManager(object):
 
         # Notification emails are sent to the user's primary email address
         user_or_user_email_object = self.user_manager.db_manager.get_primary_user_email_object(user)
-        email = user_or_user_email_object.email
+        email = user_or_user_email_object.email if user_or_user_email_object else None
+
+        # Render email from templates and send it via the configured EmailAdapter
+        self._send_notification(email, user, self.user_manager.USER_PASSWORD_CHANGED_EMAIL_TEMPLATE)
+
+    def send_already_registered_email(self, user, user_email):
+        """Tell the owner of an email address that somebody tried to register with it."""
+
+        # Verify config settings
+        if not self.user_manager.USER_ENABLE_EMAIL: return
 
         # Render email from templates and send it via the configured EmailAdapter
         self._render_and_send_email(
-            email,
+            user_email.email if user_email else user.email,
             user,
-            self.user_manager.USER_PASSWORD_CHANGED_EMAIL_TEMPLATE,
+            self.user_manager.USER_ALREADY_REGISTERED_EMAIL_TEMPLATE,
+            login_link=url_for('user.login', _external=True),
+            forgot_password_link=url_for('user.forgot_password', _external=True)
+                if self.user_manager.USER_ENABLE_FORGOT_PASSWORD else None,
         )
 
     def send_reset_password_email(self, user, user_email):
@@ -110,8 +122,9 @@ class EmailManager(object):
         # Use the invitation email
         email = user_invitation.email
 
-        # Create a dummy user object to an empty name for the invitee
-        user = self.user_manager.db_manager.UserClass(email=email)
+        # Create a dummy user object with an empty name for the invitee
+        db_manager = self.user_manager.db_manager
+        user = db_manager.UserClass() if db_manager.UserEmailClass else db_manager.UserClass(email=email)
 
         # Generate a accept_invitation_link
         token = self.user_manager.generate_invite_token(user_invitation.id)
@@ -161,16 +174,22 @@ class EmailManager(object):
 
         # Notification emails are sent to the user's primary email address
         user_or_user_email_object = self.user_manager.db_manager.get_primary_user_email_object(user)
-        email = user_or_user_email_object.email
+        email = user_or_user_email_object.email if user_or_user_email_object else None
 
         # Render email from templates and send it via the configured EmailAdapter
-        self._render_and_send_email(
-            email,
-            user,
-            self.user_manager.USER_USERNAME_CHANGED_EMAIL_TEMPLATE,
-        )
+        self._send_notification(email, user, self.user_manager.USER_USERNAME_CHANGED_EMAIL_TEMPLATE)
+
+    def _send_notification(self, email, user, template_filename):
+        # The change has already been saved, so a mail server problem must not turn it into an error page
+        try:
+            self._render_and_send_email(email, user, template_filename)
+        except Exception:
+            current_app.logger.exception('Could not send %s', template_filename)
 
     def _render_and_send_email(self, email, user, template_filename, **kwargs):
+        # Users that signed in another way (such as OAuth) may not have an email address
+        if not email: return
+
         # Add some variables to the template context
         kwargs['app_name'] = self.user_manager.USER_APP_NAME
         kwargs['email'] = email

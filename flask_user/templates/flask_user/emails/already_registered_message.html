@@ -1,0 +1,12 @@
+{% extends 'flask_user/emails/base_message.html' %}
+
+{% block message %}
+
+<p>Somebody, probably you, tried to register with {{ app_name }} using this email address. You already have an account.</p>
+
+<p><a href="{{ login_link }}">Sign in</a>
+{%- if forgot_password_link %}, or <a href="{{ forgot_password_link }}">reset your password</a> if you do not remember it{% endif %}.</p>
+
+<p>If this was not you, you may safely ignore this email.</p>
+
+{% endblock %}

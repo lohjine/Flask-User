@@ -60,8 +60,10 @@ def test_invalid_register(app, client):
             email='user.domain.com', password=password, retype_password=password)
 
     # Test existing email (case INsensitive!)
+    um.USER_SHOW_EMAIL_DOES_NOT_EXIST = True
     client.post_invalid_form(url, 'This Email is already in use. Please try another one.',
            email='TestUser@Example.Com', password=password, retype_password=password)
+    um.USER_SHOW_EMAIL_DOES_NOT_EXIST = False
 
     # Invalid passwords
     # -----------------

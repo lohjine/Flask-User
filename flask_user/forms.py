@@ -20,6 +20,9 @@ from .translation_utils import lazy_gettext as _    # map _() to lazy_gettext()
 # ** Validators **
 # ****************
 
+EMAIL_IN_USE_MESSAGE = _('This Email is already in use. Please try another one.')
+
+
 def password_validator(form, field):
     current_app.user_manager.password_validator(form, field)
 
@@ -30,16 +33,21 @@ def username_validator(form, field):
 
 def unique_username_validator(form, field):
     """ Ensure that Username is unique. This validator may NOT be customized."""
-    user_manager =  current_app.user_manager
-    if not user_manager.db_manager.username_is_available(field.data):
+    db_manager = current_app.user_manager.db_manager
+    if isinstance(form, ChangeUsernameForm):
+        # Users may change the capitals of their own username
+        is_available = db_manager.username_is_available(field.data)
+    else:
+        is_available = db_manager.find_user_by_username(field.data) is None
+    if not is_available:
         raise ValidationError(_('This Username is already in use. Please try another one.'))
 
 
 def unique_email_validator(form, field):
-    """ Username must be unique. This validator may NOT be customized."""
+    """ Email must be unique. This validator may NOT be customized."""
     user_manager =  current_app.user_manager
     if not user_manager.email_is_available(field.data):
-        raise ValidationError(_('This Email is already in use. Please try another one.'))
+        raise ValidationError(EMAIL_IN_USE_MESSAGE)
 
 
 # ***********

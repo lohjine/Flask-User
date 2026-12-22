@@ -33,12 +33,12 @@ class UserManager__Utils(object):
     def email_is_available(self, new_email):
         """Check if ``new_email`` is available.
 
-        | Returns True if ``new_email`` does not exist or belongs to the current user.
+        | Returns True if ``new_email`` does not exist.
         | Return False otherwise.
         """
 
         user, user_email = self.db_manager.get_user_and_user_email_by_email(new_email)
-        return (user == None)
+        return user is None
 
     def generate_token(self, *args):
         """Convenience method that calls self.token_manager.generate_token(*args)."""
@@ -62,7 +62,7 @@ class UserManager__Utils(object):
         """
         if not user_email:
             user_email = self.db_manager.get_primary_user_email_object(user)
-        return self.generate_token('reset_password', user.id, user.password[-8:], user_email.id if user_email else '')
+        return self.generate_token('reset_password', user.id, (user.password or '')[-8:], user_email.id if user_email else '')
 
     def hash_password(self, password):
         """Convenience method that calls self.password_manager.hash_password(password)."""

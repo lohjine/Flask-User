@@ -14,9 +14,7 @@ _signals = Namespace()                              # Place Flask-User signals i
 # *******************
 # ** Flask Signals **
 # *******************
-# Flask signals are based on blinker. Neither Flask nor Flask-User installs blinker
-# If you plan to use signals, please install blinker with 'pip install blinker'
-# See http://flask.pocoo.org/docs/signals/
+# See https://flask.palletsprojects.com/signals/
 
 # Sent when a user changed their password
 user_changed_password = _signals.signal('user.user_changed_password')
@@ -42,6 +40,6 @@ user_registered = _signals.signal('user.user_registered')
 # Signal sent just after a password was reset
 user_reset_password = _signals.signal('user.user_reset_password')
 
-# Signal sent just after a user sent an invitation  # TODO: Not yet implemented
+# Sent just after a user sent an invitation
 user_sent_invitation = _signals.signal('user.user_sent_invitation')
 

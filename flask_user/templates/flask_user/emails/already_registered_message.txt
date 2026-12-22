@@ -1,0 +1,14 @@
+{% extends 'flask_user/emails/base_message.txt' %}
+
+{% block message %}
+Somebody, probably you, tried to register with {{ app_name }} using this email address. You already have an account.
+
+Sign in:
+    {{ login_link }}
+{% if forgot_password_link %}
+If you do not remember your password, reset it:
+    {{ forgot_password_link }}
+{% endif %}
+If this was not you, you may safely ignore this email.
+
+{% endblock %}

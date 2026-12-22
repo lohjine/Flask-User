@@ -388,6 +388,7 @@ def test_account_action_tokens_are_purpose_scoped(app, client):
     client.get_invalid_page(
         url_for('user.reset_password', token=invite_token),
         'Your reset password token is invalid')
+    um.USER_REQUIRE_INVITATION = False
 
 
 def test_reset_password_token_is_invalid_after_password_change(app, client):

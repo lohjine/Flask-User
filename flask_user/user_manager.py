@@ -229,6 +229,37 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
             user_manager = CustomUserManager(app, db, User)
         """
 
+    def customize_new_user(self, user, register_form):
+        """Set additional properties of a new user, before it is saved.
+
+        Override this method instead of copying ``register_view()``. ``register_form`` is None when
+        the user did not register with a form (such as an Auth0 or OAuth sign-in).
+
+        Example::
+
+            def customize_new_user(self, user, register_form):
+                user.unsubscribe_key = secrets.token_urlsafe(20)
+        """
+
+    def user_is_confirmed(self, user):
+        """Return True if a signed in user may access ``@login_required`` pages.
+
+        | By default, users need a confirmed email address when USER_ENABLE_CONFIRM_EMAIL is True.
+        | Override this method if your app has other ways to verify users, such as an OAuth sign-in.
+        """
+        return self.db_manager.user_has_confirmed_email(user)
+
+    def invitation_accepted(self, user_invitation):
+        """Make sure that an invitation can not be used again, by deleting all invitations for its email.
+
+        Override this method if your app needs to keep its invitations.
+        """
+        invitations = self.db_manager.db_adapter.find_objects(
+            self.db_manager.UserInvitationClass, email=user_invitation.email)
+        for invitation in list(invitations):
+            self.db_manager.delete_object(invitation)
+        self.db_manager.commit()
+
     def password_validator(self, form, field):
         """Ensure that passwords have at least 6 characters with one lowercase letter, one uppercase letter and one number.
 
@@ -294,6 +325,16 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
                 'UserInvitationClass is missing while USER_ENABLE_INVITE_USER is True.' \
                 ' Specify UserInvitationClass with UserManager(app, db, User, UserInvitationClass=...' \
                 ' or set USER_ENABLE_INVITE_USER=False.')
+
+        # Check the Auth0 settings
+        if self.USER_ENABLE_AUTH0:
+            for name in ('AUTH0_DOMAIN', 'AUTH0_CLIENT_ID', 'AUTH0_CLIENT_SECRET'):
+                if not app.config.get(name):
+                    raise ConfigError('%s is missing while USER_ENABLE_AUTH0 is True.' % name)
+            try:
+                import requests
+            except ImportError:
+                raise ConfigError('USER_ENABLE_AUTH0 requires: pip install Flask-User[auth0]')
 
         # Check for deprecated settings
         # -----------------------------
@@ -364,6 +405,13 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
             self.USER_SEND_USERNAME_CHANGED_EMAIL = False
             self.USER_REQUIRE_INVITATION = False
 
+        # Auth0 replaces the forms for registration and passwords
+        if self.USER_ENABLE_AUTH0:
+            self.USER_ENABLE_REGISTER = False
+            self.USER_ENABLE_CHANGE_PASSWORD = False
+            self.USER_ENABLE_FORGOT_PASSWORD = False
+            self.USER_ENABLE_CHANGE_USERNAME = False
+
         # Settings that depend on USER_ENABLE_USERNAME
         if not self.USER_ENABLE_USERNAME:
             self.USER_ENABLE_CHANGE_USERNAME = False
@@ -380,9 +428,13 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
         # Define the stubs
         # ----------------
 
-        # def auth0_callback_stub():
-        #     if not self.USER_ENABLE_AUTH0: abort(404)
-        #     return self.auth0_callback_view()
+        def auth0_sign_in_stub():
+            if not self.USER_ENABLE_AUTH0: abort(404)
+            return self.auth0_sign_in_view()
+
+        def auth0_callback_stub():
+            if not self.USER_ENABLE_AUTH0: abort(404)
+            return self.auth0_callback_view()
 
         def change_password_stub():
             if not self.USER_ENABLE_CHANGE_PASSWORD: abort(404)
@@ -443,7 +495,8 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
         # Add the URL routes
         # ------------------
 
-        # app.add_url_rule('/callbacks/auth0', 'user.auth0_callback', auth0_callback_stub)
+        app.add_url_rule(self.USER_AUTH0_SIGN_IN_URL, 'user.auth0_sign_in', auth0_sign_in_stub)
+        app.add_url_rule(self.USER_AUTH0_CALLBACK_URL, 'user.auth0_callback', auth0_callback_stub)
         app.add_url_rule(self.USER_CHANGE_PASSWORD_URL, 'user.change_password', change_password_stub,
                          methods=['GET', 'POST'])
         app.add_url_rule(self.USER_CHANGE_USERNAME_URL, 'user.change_username', change_username_stub,
