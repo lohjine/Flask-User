@@ -1,0 +1,3 @@
+# Store text files with LF in git, whatever the checkout uses. Without this, a
+# checkout shared between Windows and WSL shows every file as modified.
+* text=auto
