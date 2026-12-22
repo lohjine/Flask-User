@@ -22,7 +22,7 @@ For all of the above we finally had to break compatibility with **v0.6 (stable)*
 For non-customized Flask-User apps, the porting is relatively straightforward.
 See the 'Porting from v0.6 to v1.0+' section in our docs.
 
-* Unreleased:
+* v1.1.0 (December 2026):
 
   Upgrade notes -- please read these when you update an existing app:
 
@@ -36,7 +36,19 @@ See the 'Porting from v0.6 to v1.0+' section in our docs.
     * ``generate_confirm_email_token()`` now takes the User (or UserEmail)
       object instead of its ID. Confirmation and reset links that were sent
       before this update stop working; users can request new ones.
+    * If you copied ``register_view()`` into your UserManager, delete your copy
+      and move your additions to the new ``customize_new_user()`` method. A copy
+      does not receive the fixes below. Copies from v1.0.2.2 also reject every
+      invitation, because they read the wrong part of the new tokens.
+    * Accepted invitations are deleted. Override ``invitation_accepted()`` if your
+      app needs to keep them.
+    * MongoDB apps: use ``mongoengine`` instead of Flask-MongoEngine, which does
+      not support Flask 3. Call ``mongoengine.connect()`` and pass ``None`` as ``db``.
+    * Removed the ``USER_AUTO_LOGIN`` setting, which did nothing.
     * Python 3.10 or higher and passlib 1.9 or higher are required.
+
+    See ``UPGRADING.md`` in the `Flask-User-starter-app
+    <https://github.com/lohjine/Flask-User-starter-app>`_ for step by step instructions.
 
   Security fixes:
 
@@ -56,8 +68,13 @@ See the 'Porting from v0.6 to v1.0+' section in our docs.
       until their session or 'remember me' cookie expires.
     * Deleting, confirming and selecting a primary email requires a ``POST`` with
       a CSRF token, and only a confirmed email can become the primary email.
-    * The resend confirmation form and the sign-in response time no longer reveal
-      which emails are registered.
+    * The resend confirmation form, the registration form and the sign-in response
+      time no longer reveal which emails are registered. The owner of the address
+      gets an email instead. Set ``USER_SHOW_EMAIL_DOES_NOT_EXIST = True`` to show
+      'This Email is already in use' as before.
+    * An invitation can only be used once.
+    * With multiple emails per user, an unconfirmed extra address no longer gives
+      its owner access to the account that added it, or stops them from registering.
 
   Other fixes:
 
@@ -71,11 +88,24 @@ See the 'Porting from v0.6 to v1.0+' section in our docs.
     * The registration email asks to confirm the email in its subject again.
     * ``MAIL_DEFAULT_SENDER`` may be a ``(name, email)`` tuple.
     * Wrong SMTP credentials are reported as such, and not as a connection error.
-    * Fixed the SendGrid adapter for sendgrid 6, and case insensitive lookups in
-      the PynamoDB adapter. Adapters no longer print emails to the console.
+    * Fixed the SendGrid adapter for sendgrid 6. Adapters no longer print emails to
+      the console.
+    * The MongoDB, PynamoDB, Flywheel and sendmail adapters work with Flask 3. They
+      no longer need Flask-MongoEngine, Flask-Flywheel and Flask-Sendmail.
+    * A page address with an encoded ``&`` or ``%`` is preserved when signing in.
+    * A mail server problem no longer shows an error page after a password or
+      username has been changed.
+    * Invitations work together with multiple emails per user.
+    * Users can change the capitals of their own username, and can no longer cause
+      an error 500 by registering their own username again.
+    * HTML emails greet users by the address they are sent to, also with multiple
+      emails per user.
 
   Improvements:
 
+    * New ``customize_new_user()``, ``user_is_confirmed()`` and
+      ``invitation_accepted()`` methods to customize without copying views.
+    * Signing in with Auth0 works (``USER_ENABLE_AUTH0``). See ``auth0_app.py``.
     * Translations work again. They now use Flask-Babel
       (``pip install Flask-User[i18n]``), because Flask-BabelEx does not support
       Flask 3. Translation files no longer need to be compiled.
@@ -84,6 +114,8 @@ See the 'Porting from v0.6 to v1.0+' section in our docs.
     * Support for Python 3.14.
     * The example apps work again, and no longer expose the debugger to the
       network. They are no longer installed along with the package.
+    * The documentation builds with current Sphinx versions, and ``fabfile.py``
+      works with current Fabric versions.
 
   Earlier changes:
 
@@ -96,9 +128,8 @@ See the 'Porting from v0.6 to v1.0+' section in our docs.
       ``from __future__ import print_function`` imports.
     * Updated development dependency floors for the modern Flask 3 and
       Flask-SQLAlchemy 3 stack.
-    * Moved legacy optional database and email integrations into explicit
-      packaging extras and documented SQLAlchemy/SMTP as the maintained default
-      path.
+    * Moved optional database and email integrations into explicit packaging
+      extras.
     * Scoped built-in account action tokens by purpose so confirmation, reset
       password, and invitation links cannot be used interchangeably.
     * Reset password tokens now include the current password hash suffix, so

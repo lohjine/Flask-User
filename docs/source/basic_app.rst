@@ -1,6 +1,5 @@
 Basic App
 =========
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst
 
 --------
@@ -111,5 +110,4 @@ or you may not have prioritized a supported language in your browser settings.
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst

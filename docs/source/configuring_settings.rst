@@ -2,7 +2,6 @@
 
 Configuring settings
 ====================
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst
 
 --------
@@ -32,5 +31,4 @@ Please copy them from this page, then use your editor to bulk-change these setti
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst

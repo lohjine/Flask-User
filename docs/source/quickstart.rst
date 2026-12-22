@@ -1,6 +1,5 @@
 QuickStart
 ==========
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst
 
 --------
@@ -45,5 +44,4 @@ This may serve as a great starting place to create your next Flask application.
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst

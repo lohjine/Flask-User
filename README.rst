@@ -1,4 +1,4 @@
-Flask-User v1.0
+Flask-User v1.1
 ===============
 
 .. image:: https://travis-ci.org/lingthio/Flask-User.svg?branch=master
@@ -17,7 +17,7 @@ Flask-User v1.0
     :target: https://pypi.org/project/Flask-User
 
 | **Attention:**
-| Flask-User v1.0 is a Production/Stable version.
+| Flask-User v1.1 is a Production/Stable version.
 | The previous version is `Flask-User v0.6 <http://flask-user.readthedocs.io/en/v0.6/>`_.
 
 
@@ -43,9 +43,9 @@ Customizable, yet Ready to use
 * **Fully Customizable** -- By overriding methods and properties.
 * **Ready to use** -- Through sensible defaults.
 * Supports **SQL** databases via Flask-SQLAlchemy.
-* Includes legacy optional adapters for MongoDB, DynamoDB/PynamoDB, SendGrid,
-  and sendmail. These adapters are not installed by default and should be
-  treated as integration-specific paths that need local verification.
+* Supports **MongoDB** (MongoEngine) and **DynamoDB** (PynamoDB) databases.
+* Sends email via **SMTP**, **SendGrid** or **sendmail**.
+* Signs in with a password, or with **Auth0**.
 
 
 Well documented

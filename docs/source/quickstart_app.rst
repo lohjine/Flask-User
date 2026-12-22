@@ -1,6 +1,5 @@
 QuickStart App
 ==============
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst
 
 --------
@@ -36,7 +35,7 @@ Create the quickstart_app.py file
 .. literalinclude:: ../../example_apps/quickstart_app.py
    :language: python
    :linenos:
-   :emphasize-lines: 9, 23-27, 41-42, 60-61, 81
+   :emphasize-lines: 9, 23-27, 41-42, 61-62, 82
 
 Highlighted lines shows the few additional Flask-User code lines.
 
@@ -59,5 +58,4 @@ You may be using an old DB schema in that file.
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst

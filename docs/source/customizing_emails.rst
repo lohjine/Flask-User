@@ -1,7 +1,6 @@
 Customizing Emails
 ==================
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst
 
 --------
@@ -24,11 +23,8 @@ Flask-User works with the SMTPEmailAdapter by default, but another EmailAdapter 
     from flask_user.email_adapters import SendgridEmailAdapter
     user_manager.email_adapter = SendgridEmailAdapter(app)
 
-SendGrid and sendmail dependencies are optional. Install the matching extra
-before configuring those adapters::
-
-    pip install Flask-User[sendgrid]
-    pip install Flask-User[sendmail]
+The SendgridEmailAdapter requires ``pip install Flask-User[sendgrid]``.
+The SendmailEmailAdapter runs ``/usr/sbin/sendmail``. Set ``MAIL_MAILER`` to use another path.
 
 
 --------
@@ -37,6 +33,12 @@ Customizing Email messages
 --------------------------
 
 Flask-User currently offers the following types of email messages::
+
+    already_registered
+                      # Sent to the owner of an email address when somebody tries to register with it again
+                      # - Requires USER_ENABLE_EMAIL = True
+                      # - Requires USER_ENABLE_CONFIRM_EMAIL = True
+                      # - Requires USER_SHOW_EMAIL_DOES_NOT_EXIST = False
 
     confirm_email     # Sent after a user submitted a registration form
                       # - Requires USER_ENABLE_EMAIL = True
@@ -155,6 +157,10 @@ The following email templates also receive the following template variables::
     # forgot_password templates
     reset_password_link    # Reset password link with reset password token
 
+    # already_registered templates
+    login_link             # Sign in
+    forgot_password_link   # Forgot password form. None when USER_ENABLE_FORGOT_PASSWORD is False
+
     # invite_user templates
     accept_invitation_link # Accept invitation like with register token
     invited_by_user        # The user that created this invitation
@@ -165,5 +171,4 @@ Here's the default `confirm_email_message.html implementation on github <https:/
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst

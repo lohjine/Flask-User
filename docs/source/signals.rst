@@ -11,24 +11,13 @@ Flask-User defines the following signals:
 .. include:: includes/signals.txt
 
 
-See the http://flask.pocoo.org/docs/signals/
-
-Installing Blinker -- REQUIRED!
--------------------------------
-NB: Flask-User relies on Flask signals, which relies on the 'blinker' package.
-Event notification WILL NOT WORK without first installing the 'blinker' package.
-
-::
-
-    pip install blinker
-
-See http://pythonhosted.org/blinker/
+See also the `Flask documentation on signals <https://flask.palletsprojects.com/signals/>`_.
 
 
 Subscribing to Signals
 ----------------------
 
-AFTER BLINKER HAS BEEN INSTALLED, An application can receive event notifications
+An application can receive event notifications
 by using the event signal's ``connect_via()`` decorator::
 
     from flask_user import user_logged_in

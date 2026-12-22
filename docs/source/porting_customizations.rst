@@ -1,7 +1,6 @@
 Porting Customizations
 ======================
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/porting_submenu.rst
 
 --------

@@ -1,6 +1,5 @@
 Customizing Flask-User
 ======================
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst
 
 --------
@@ -34,7 +33,6 @@ in addition to being secure and reliable.
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst
 
 

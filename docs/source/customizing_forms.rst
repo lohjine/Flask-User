@@ -1,7 +1,6 @@
 Customizing Forms
 =================
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst
 
 --------
@@ -220,5 +219,4 @@ Optionally, if you want to change the default behaviour, you can customize the v
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/customizing_submenu.rst
