@@ -77,6 +77,12 @@ class PasswordManager(object):
                 ' as soon as possible.')
             password_hash = password_hash.password   # effectively user.password
 
+        # Accounts without a password (such as OAuth accounts) never match. Spend the same
+        # time as a real verification, to not reveal which accounts these are.
+        if not password_hash:
+            self.password_crypt_context.dummy_verify()
+            return False
+
         # Use passlib's CryptContext to verify a password
         return self.password_crypt_context.verify(password, password_hash)
 

@@ -45,8 +45,7 @@ class EmailManager(object):
         email = user_email.email if user_email else user.email
 
         # Generate a confirm_email_link
-        object_id = user_email.id if user_email else user.id
-        token = self.user_manager.generate_confirm_email_token(object_id)
+        token = self.user_manager.generate_confirm_email_token(user_email or user)
         confirm_email_link = url_for('user.confirm_email', token=token, _external=True)
 
         # Render email from templates and send it via the configured EmailAdapter
@@ -86,7 +85,7 @@ class EmailManager(object):
         email = user_email.email if user_email else user.email
 
         # Generate a reset_password_link
-        token = self.user_manager.generate_reset_password_token(user)
+        token = self.user_manager.generate_reset_password_token(user, user_email)
         reset_password_link = url_for('user.reset_password', token=token, _external=True)
 
         # Render email from templates and send it via the configured EmailAdapter
@@ -140,7 +139,7 @@ class EmailManager(object):
         # Add a request to confirm email if needed
         if request_email_confirmation:
             # Generate a confirm_email_link
-            token = self.user_manager.generate_confirm_email_token(user_email.id if user_email else user.id)
+            token = self.user_manager.generate_confirm_email_token(user_email or user)
             confirm_email_link = url_for('user.confirm_email', token=token, _external=True)
         else:
             confirm_email_link = None

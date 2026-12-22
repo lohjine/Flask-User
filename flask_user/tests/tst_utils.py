@@ -16,11 +16,11 @@ def response_has_string(response, string):
     # hence the use of 'str.encode(string)'
     return response.data.find(str.encode(string)) >= 0
 
-# Checks to see if response.data contains the string 'has-error'.
+# Checks to see if response.data contains a field error or an error message.
 def response_has_errors(response):
-    return response_has_string(response, 'has-error') or response_has_string(response, 'alert-danger')
+    return response_has_string(response, 'invalid-feedback') or response_has_string(response, 'alert-danger')
 
-# Checks to see if response.data contains no 'has-error' strings
+# Checks to see if response.data contains no errors
 def response_has_no_errors(response):
     has_errors = response_has_errors(response)
     if has_errors:

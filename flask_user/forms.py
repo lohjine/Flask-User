@@ -69,7 +69,7 @@ class ChangePasswordForm(FlaskForm):
         ])
     submit = SubmitField(_('Change password'))
 
-    def validate(self):
+    def validate(self, extra_validators=None):
         # Use feature config to remove unused form fields
         user_manager =  current_app.user_manager
         if not user_manager.USER_REQUIRE_RETYPE_PASSWORD:
@@ -84,7 +84,7 @@ class ChangePasswordForm(FlaskForm):
         #     self.new_password.validators.append(user_manager.password_validator)
 
         # Validate field-validators
-        if not super(ChangePasswordForm, self).validate(): return False
+        if not super().validate(extra_validators): return False
 
         # Verify current_user and current_password
         if not current_user or not user_manager.verify_password(self.old_password.data, current_user.password):
@@ -107,7 +107,7 @@ class ChangeUsernameForm(FlaskForm):
     ])
     submit = SubmitField(_('Change username'))
 
-    def validate(self):
+    def validate(self, extra_validators=None):
         user_manager =  current_app.user_manager
 
         # # Add custom username validator if needed
@@ -119,7 +119,7 @@ class ChangeUsernameForm(FlaskForm):
         #     self.new_username.validators.append(user_manager.username_validator)
 
         # Validate field-validators
-        if not super(ChangeUsernameForm, self).validate(): return False
+        if not super().validate(extra_validators): return False
 
         # Verify current_user and current_password
         if not current_user or not user_manager.verify_password(self.old_password.data, current_user.password):
@@ -165,7 +165,7 @@ class LoginForm(FlaskForm):
             # Renamed 'Username' label to 'Username or Email'
             self.username.label.text = _('Username or Email')
 
-    def validate(self):
+    def validate(self, extra_validators=None):
         # Remove fields depending on configuration
         user_manager =  current_app.user_manager
         if user_manager.USER_ENABLE_USERNAME:
@@ -174,7 +174,7 @@ class LoginForm(FlaskForm):
             delattr(self, 'username')
 
         # Validate field-validators
-        if not super(LoginForm, self).validate():
+        if not super().validate(extra_validators):
             return False
 
         # Find user by username and/or email
@@ -193,8 +193,12 @@ class LoginForm(FlaskForm):
             user, user_email = user_manager.db_manager.get_user_and_user_email_by_email(self.email.data)
 
         # Handle successful authentication
-        if user and user_manager.verify_password(self.password.data, user.password):
-            return True                         # Successful authentication
+        if user:
+            if user_manager.verify_password(self.password.data, user.password):
+                return True                     # Successful authentication
+        else:
+            # Spend the same time as for an existing user, to not reveal which accounts exist
+            user_manager.hash_password(self.password.data)
 
         # Handle unsuccessful authentication
         # Email, Username or Email/Username depending on settings
@@ -252,7 +256,7 @@ class RegisterForm(FlaskForm):
 
     submit = SubmitField(_('Register'))
 
-    def validate(self):
+    def validate(self, extra_validators=None):
         # remove certain form fields depending on user manager config
         user_manager =  current_app.user_manager
         if not user_manager.USER_ENABLE_USERNAME:
@@ -277,7 +281,7 @@ class RegisterForm(FlaskForm):
         # if not has_been_added:
         #     self.password.validators.append(user_manager.password_validator)
         # Validate field-validators
-        if not super(RegisterForm, self).validate():
+        if not super().validate(extra_validators):
             return False
         # All is well
         return True
@@ -319,7 +323,7 @@ class ResetPasswordForm(FlaskForm):
     next = HiddenField()
     submit = SubmitField(_('Change password'))
 
-    def validate(self):
+    def validate(self, extra_validators=None):
         # Use feature config to remove unused form fields
         user_manager =  current_app.user_manager
         if not user_manager.USER_REQUIRE_RETYPE_PASSWORD:
@@ -332,7 +336,7 @@ class ResetPasswordForm(FlaskForm):
         # if not has_been_added:
         #     self.new_password.validators.append(user_manager.password_validator)
         # Validate field-validators
-        if not super(ResetPasswordForm, self).validate(): return False
+        if not super().validate(extra_validators): return False
         # All is well
         return True
 

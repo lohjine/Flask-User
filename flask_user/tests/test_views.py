@@ -114,7 +114,7 @@ def test_confirm_email_view(app, client):
 
 
     # Generate confirmation token for user 1
-    confirmation_token = um.generate_confirm_email_token(user.id)
+    confirmation_token = um.generate_confirm_email_token(user)
 
     # GET with invalid token
     url = url_for('user.confirm_email', token='INVALID_TOKEN')
@@ -181,11 +181,16 @@ def test_email_action_view(app, client):
 
     # Confirm
     url = url_for('user.email_action', id=user_email2.id, action='confirm')
-    client.get_valid_page(url)
+    client.post_valid_form(url)
 
-    # Make primary
+    # Make primary: refused until the email has been confirmed
     url = url_for('user.email_action', id=user_email2.id, action='make-primary')
-    client.get_valid_page(url)
+    client.post_invalid_form(url, 'You do not have permission')
+    assert not user_email2.is_primary
+    user_email2.email_confirmed_at = utcnow()
+    app.db.session.commit()
+    url = url_for('user.email_action', id=user_email2.id, action='make-primary')
+    client.post_valid_form(url)
     assert user_email2.is_primary
     user_email2.is_primary = False
     user_email1.is_primary = True
@@ -193,7 +198,7 @@ def test_email_action_view(app, client):
 
     # Delete
     url = url_for('user.email_action', id=user_email2.id, action='delete')
-    client.get_valid_page(url)
+    client.post_valid_form(url)
     user_email2 = db_adapter.find_first_object(UserEmail, email='testuser2@example.com')
     assert user_email2 is None
 
@@ -367,7 +372,7 @@ def test_account_action_tokens_are_purpose_scoped(app, client):
     db_adapter.add_object(user_invitation)
     db_adapter.commit()
 
-    confirm_token = um.generate_confirm_email_token(user.id)
+    confirm_token = um.generate_confirm_email_token(user)
     reset_token = um.generate_reset_password_token(user)
     invite_token = um.generate_invite_token(user_invitation.id)
 

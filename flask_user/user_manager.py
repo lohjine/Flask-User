@@ -93,6 +93,9 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
         if not self.USER_EMAIL_SENDER_EMAIL:
             default_sender = app.config.get('DEFAULT_MAIL_SENDER', None)
             default_sender = app.config.get('MAIL_DEFAULT_SENDER', default_sender)
+            if isinstance(default_sender, (tuple, list)):
+                # Flask-Mail also accepts a (name, email) tuple
+                default_sender = '%s <%s>' % tuple(default_sender)
             if default_sender:
                 # Accept two formats: '{name}<{email}>' or plain '{email}'
                 if default_sender[-1:] == '>':
@@ -130,15 +133,15 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
             user = self.db_manager.UserClass.get_user_by_token(user_token)
             return user
 
-        # Configure Flask-BabelEx
-        # -----------------------
+        # Configure Flask-Babel
+        # ---------------------
         self.babel = app.extensions.get('babel', None)
         from .translation_utils import init_translations
         init_translations(self.babel)
 
         # Configure Jinja2
         # ----------------
-        # If the application has not initialized BabelEx,
+        # If the application has not initialized Flask-Babel,
         # we must provide a NULL translation to Jinja2
         if not hasattr(app.jinja_env, 'install_gettext_callables'):
             app.jinja_env.add_extension('jinja2.ext.i18n')
@@ -448,7 +451,8 @@ class UserManager(UserManager__Settings, UserManager__Utils, UserManager__Views)
         app.add_url_rule(self.USER_CONFIRM_EMAIL_URL, 'user.confirm_email', confirm_email_stub)
         app.add_url_rule(self.USER_EDIT_USER_PROFILE_URL, 'user.edit_user_profile', edit_user_profile_stub,
                          methods=['GET', 'POST'])
-        app.add_url_rule(self.USER_EMAIL_ACTION_URL, 'user.email_action', email_action_stub)
+        app.add_url_rule(self.USER_EMAIL_ACTION_URL, 'user.email_action', email_action_stub,
+                         methods=['POST'])
         app.add_url_rule(self.USER_FORGOT_PASSWORD_URL, 'user.forgot_password', forgot_password_stub,
                          methods=['GET', 'POST'])
         app.add_url_rule(self.USER_INVITE_USER_URL, 'user.invite_user', invite_user_stub,

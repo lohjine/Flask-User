@@ -8,7 +8,9 @@ from datetime import datetime, timezone
 from urllib.parse import quote, unquote
 
 from flask import current_app, flash, redirect, render_template, request, url_for
-from flask_login import current_user, login_user, logout_user
+from flask_login import COOKIE_NAME, current_user, login_user, logout_user
+from flask_wtf import FlaskForm
+from markupsafe import Markup
 
 from .decorators import login_required
 from . import signals
@@ -108,6 +110,11 @@ class UserManager__Views(object):
             self.db_manager.save_object(current_user)
             self.db_manager.commit()
 
+            # Session tokens include a part of the password hash, so this change signs out
+            # every session of this user. Renew the current session to stay signed in here.
+            remember_cookie = current_app.config.get('REMEMBER_COOKIE_NAME', COOKIE_NAME)
+            login_user(current_user._get_current_object(), remember=remember_cookie in request.cookies)
+
             # Send password_changed email
             if self.USER_ENABLE_EMAIL and self.USER_SEND_PASSWORD_CHANGED_EMAIL:
                 self.email_manager.send_password_changed_email(current_user)
@@ -173,8 +180,14 @@ class UserManager__Views(object):
         if data_items:
             user, user_email = self.db_manager.get_user_and_user_email_by_id(data_items[0])
 
-        if not user or not user_email:
+        # The token only confirms the email address that it was sent to
+        if not user or not user_email or data_items[1:] != [self._email_fingerprint(user_email.email)]:
             flash(_('Invalid confirmation token.'), 'error')
+            return redirect(url_for('user.login'))
+
+        # Do not let a used confirmation link sign in again
+        if user_email.email_confirmed_at:
+            flash(_('Your email has been confirmed.'), 'success')
             return redirect(url_for('user.login'))
 
         # Set UserEmail.email_confirmed_at
@@ -218,8 +231,12 @@ class UserManager__Views(object):
 
     @login_required
     def email_action_view(self, id, action):
-        """ Perform action 'action' on UserEmail object 'id'
+        """ Perform action 'action' on UserEmail object 'id'. Requires a POST with a valid CSRF token.
         """
+
+        # An empty form validates the CSRF token
+        if not FlaskForm().validate():
+            return self.unauthorized_view()
 
         # Retrieve UserEmail by id
         user_email = self.db_manager.get_user_email_by_id(id=id)
@@ -239,6 +256,9 @@ class UserManager__Views(object):
 
         # Set UserEmail.is_primary
         elif action == 'make-primary':
+            # Only a confirmed email can become the primary email
+            if not user_email.email_confirmed_at:
+                return self.unauthorized_view()
             # Disable previously primary emails
             user_emails = self.db_manager.find_user_emails(current_user)
             for other_user_email in user_emails:
@@ -253,6 +273,7 @@ class UserManager__Views(object):
         # Send confirm email
         elif action == 'confirm':
             self._send_confirm_email_email(user_email.user, user_email)
+            self._flash_confirm_email_sent(user_email.email)
         else:
             return self.unauthorized_view()
 
@@ -540,6 +561,9 @@ class UserManager__Views(object):
             if user:
                 self._send_confirm_email_email(user, user_email)
 
+            # Always show the same message, to not reveal which emails are registered
+            self._flash_confirm_email_sent(email)
+
             # Redirect to the login page
             return redirect(self._endpoint_url(self.USER_AFTER_RESEND_EMAIL_CONFIRMATION_ENDPOINT))
 
@@ -562,15 +586,8 @@ class UserManager__Views(object):
             # Get User by user ID
             user_id = data_items[0]
             user = self.db_manager.get_user_by_id(user_id)
-            if not user or len(data_items) < 2 or user.password[-8:] != data_items[1]:
+            if not user or len(data_items) < 3 or user.password[-8:] != data_items[1]:
                 user = None
-
-            # Mark email as confirmed
-            if user:
-                user_or_user_email_object = self.db_manager.get_primary_user_email_object(user)
-                user_or_user_email_object.email_confirmed_at = utcnow()
-                self.db_manager.save_object(user_or_user_email_object)
-                self.db_manager.commit()
 
         if not user:
             flash(_('Your reset password token is invalid.'), 'error')
@@ -586,6 +603,16 @@ class UserManager__Views(object):
             password_hash = self.hash_password(form.new_password.data)
             user.password=password_hash
             self.db_manager.save_object(user)
+
+            # The token was received by email, so mark that email as confirmed. This must wait
+            # until the password has been replaced: whoever registered this email address
+            # before its owner did must not end up with a confirmed account.
+            email_owner = user_email = None
+            if data_items[2]:
+                email_owner, user_email = self.db_manager.get_user_and_user_email_by_id(data_items[2])
+            if email_owner and email_owner.id == user.id and not user_email.email_confirmed_at:
+                user_email.email_confirmed_at = utcnow()
+                self.db_manager.save_object(user_email)
             self.db_manager.commit()
 
             # Send 'password_changed' email
@@ -623,7 +650,8 @@ class UserManager__Views(object):
     def unauthorized_view(self):
         """ Prepare a Flash message and redirect to USER_UNAUTHORIZED_ENDPOINT"""
         # Prepare Flash message
-        url = request.script_root + request.path
+        # Note: request.path is decoded and may contain HTML
+        url = quote(request.script_root + request.path)
         flash(_("You do not have permission to access '%(url)s'.", url=url), 'error')
 
         # Redirect to USER_UNAUTHORIZED_ENDPOINT
@@ -662,14 +690,14 @@ class UserManager__Views(object):
             # Send email
             self.email_manager.send_confirm_email_email(user, user_email)
 
-            # Flash a system message
-            email = user_email.email if user_email else user.email
-            flash(_('A confirmation email has been sent to %(email)s with instructions to complete your registration.', email=email), 'success')
+
+    def _flash_confirm_email_sent(self, email):
+        flash(_('A confirmation email has been sent to %(email)s with instructions to complete your registration.', email=email), 'success')
 
 
     def _do_login_user(self, user, safe_next_url, remember_me=False):
         # User must have been authenticated
-        if not user: return self.unauthenticated()
+        if not user: return self.unauthenticated_view()
 
         # Check if user account has been disabled
         if not user.active:
@@ -682,7 +710,7 @@ class UserManager__Views(object):
                 and not current_app.user_manager.USER_ALLOW_LOGIN_WITHOUT_CONFIRMED_EMAIL \
                 and not self.db_manager.user_has_confirmed_email(user):
             url = url_for('user.resend_email_confirmation')
-            flash(_('Your email address has not yet been confirmed. Check your email Inbox and Spam folders for the confirmation email or <a href="%(url)s">Re-send confirmation email</a>.', url=url), 'error')
+            flash(Markup(_('Your email address has not yet been confirmed. Check your email Inbox and Spam folders for the confirmation email or <a href="%(url)s">Re-send confirmation email</a>.', url=url)), 'error')
             return redirect(url_for('user.login'))
 
         # Use Flask-Login to sign in user

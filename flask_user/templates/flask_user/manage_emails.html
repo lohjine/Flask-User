@@ -2,6 +2,15 @@
 
 {% block content %}
 {% from "flask_user/_macros.html" import render_field, render_submit_field %}
+
+{# These actions change data, so they are POST requests that are protected by a CSRF token #}
+{% macro action_button(user_email, action, label) -%}
+    <form action="{{ url_for('user.email_action', id=user_email.id, action=action) }}" method="POST" class="d-inline">
+        {% if form.csrf_token %}<input type="hidden" name="{{ form.csrf_token.name }}" value="{{ form.csrf_token.current_token }}">{% endif %}
+        <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">{{ label }}</button>
+    </form>
+{%- endmacro %}
+
 <h1>{%trans%}Manage Emails{%endtrans%}</h1>
 
 <table class="table">
@@ -13,7 +22,7 @@
             {% if user_email.email_confirmed_at %}
                 Confirmed
             {% else %}
-                <a href="{{ url_for('user.email_action', id=user_email.id, action='confirm') }}">Confirm Email</a>
+                {{ action_button(user_email, 'confirm', 'Confirm Email') }}
             {% endif %}
         </td>
         <td>
@@ -21,9 +30,9 @@
                 <b>Primary email</b>
             {% else %}
                 {% if user_email.email_confirmed_at %}
-                    <a href="{{ url_for('user.email_action', id=user_email.id, action='make-primary') }}">Make primary</a> |
+                    {{ action_button(user_email, 'make-primary', 'Make primary') }} |
                 {% endif %}
-                <a href="{{ url_for('user.email_action', id=user_email.id, action='delete') }}">Delete</a>
+                {{ action_button(user_email, 'delete', 'Delete') }}
             {% endif %}
         </td>
     </tr>

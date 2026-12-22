@@ -2,7 +2,7 @@ import os
 import datetime
 from flask import Flask, render_template_string, request
 try:
-    from flask_babelex import Babel
+    from flask_babel import Babel
 except ImportError:
     class Babel(object):
         def __init__(self, app=None):
@@ -63,7 +63,7 @@ class ConfigClass(object):
 # Read app config from class
 app.config.from_object(__name__+'.ConfigClass')
 
-# Setup Flask-BabelEx
+# Setup Flask-Babel
 babel = Babel(app)
 
 if ORM_type=='SQLAlchemy':

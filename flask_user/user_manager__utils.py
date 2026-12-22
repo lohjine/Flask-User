@@ -4,6 +4,7 @@
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
+import hashlib
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from flask_login import current_user
@@ -43,17 +44,25 @@ class UserManager__Utils(object):
         """Convenience method that calls self.token_manager.generate_token(*args)."""
         return self.token_manager.generate_token(*args)
 
-    def generate_confirm_email_token(self, object_id):
-        """Generate a purpose-scoped email confirmation token."""
-        return self.generate_token('confirm_email', object_id)
+    def generate_confirm_email_token(self, user_email):
+        """Generate an email confirmation token that is only valid for the current email address.
+
+        ``user_email`` is the User object, or the UserEmail object when multiple emails are enabled.
+        """
+        return self.generate_token('confirm_email', user_email.id, self._email_fingerprint(user_email.email))
 
     def generate_invite_token(self, user_invitation_id):
         """Generate a purpose-scoped invitation token."""
         return self.generate_token('invite_user', user_invitation_id)
 
-    def generate_reset_password_token(self, user):
-        """Generate a reset token that is invalidated by password changes."""
-        return self.generate_token('reset_password', user.id, user.password[-8:])
+    def generate_reset_password_token(self, user, user_email=None):
+        """Generate a reset token that is invalidated by password changes.
+
+        ``user_email`` is the object whose email address receives the token (default: the primary email).
+        """
+        if not user_email:
+            user_email = self.db_manager.get_primary_user_email_object(user)
+        return self.generate_token('reset_password', user.id, user.password[-8:], user_email.id if user_email else '')
 
     def hash_password(self, password):
         """Convenience method that calls self.password_manager.hash_password(password)."""
@@ -100,9 +109,8 @@ class UserManager__Utils(object):
 
     def prepare_domain_translations(self):
         """Set domain_translations for current request context."""
-        from .translation_utils import domain_translations
-        if domain_translations:
-            domain_translations.as_default()
+        from .translation_utils import set_default_domain
+        set_default_domain()
 
     def verify_password(self, password, password_hash):
         """Convenience method that calls self.password_manager.verify_password(password, password_hash).
@@ -124,6 +132,10 @@ class UserManager__Utils(object):
     def verify_reset_password_token(self, token):
         """Verify and decode a purpose-scoped reset password token."""
         return self._verify_purpose_token(token, 'reset_password', self.USER_RESET_PASSWORD_EXPIRATION)
+
+    def _email_fingerprint(self, email):
+        # Emails may contain the token separator, so tokens carry a digest instead.
+        return hashlib.sha256((email or '').lower().encode()).hexdigest()[:16]
 
     def _verify_purpose_token(self, token, purpose, expiration_in_seconds):
         data_items = self.verify_token(token, expiration_in_seconds)

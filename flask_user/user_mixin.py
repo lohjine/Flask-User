@@ -41,20 +41,29 @@ class UserMixin(FlaskLoginUserMixin):
         user_manager = current_app.user_manager
         data_items = user_manager.verify_token(token, expiration_in_seconds)
 
-        # Verify password_ends_with
-        token_is_valid = False
-        if data_items:
+        if not data_items:
+            return None
 
-            # Load user by User ID
-            user_id = data_items[0]
-            password_ends_with = data_items[1]
-            user = user_manager.db_manager.get_user_by_id(user_id)
-            user_password = '' if user_manager.USER_ENABLE_AUTH0 else user.password[-8:]
+        # Load user by User ID
+        user_id = data_items[0]
+        password_ends_with = data_items[1]
+        user = user_manager.db_manager.get_user_by_id(user_id)
 
-            # Make sure that last 8 characters of user password matches
-            token_is_valid = user and user_password==password_ends_with
+        # The account may have been deleted or disabled after this token was issued
+        if not user or not getattr(user, 'active', True):
+            return None
 
-        return user if token_is_valid else None
+        # Make sure that last 8 characters of user password matches
+        user_password = '' if user_manager.USER_ENABLE_AUTH0 else user.password[-8:]
+        return user if user_password==password_ends_with else None
+
+    def __eq__(self, other):
+        """Compare users by ID. Flask-Login compares get_id(), which returns a different token each time."""
+        if not isinstance(other, UserMixin):
+            return NotImplemented
+        return self is other or (self.__class__ is other.__class__ and self.id is not None and self.id == other.id)
+
+    __hash__ = FlaskLoginUserMixin.__hash__
 
     def has_roles(self, *requirements):
         """ Return True if the user has all of the specified roles. Return False otherwise.
