@@ -30,7 +30,7 @@ class SendgridEmailAdapter(EmailAdapterInterface):
         # Setup sendgrid-python
         try:
             from sendgrid import SendGridAPIClient
-            self.sg = SendGridAPIClient(apikey=sendgrid_api_key)
+            self.sg = SendGridAPIClient(sendgrid_api_key)
         except ImportError:
             raise ConfigError(SENDGRID_IMPORT_ERROR_MESSAGE)
 
@@ -47,25 +47,15 @@ class SendgridEmailAdapter(EmailAdapterInterface):
 
         if not current_app.testing:  # pragma: no cover
             try:
-                # Prepare Sendgrid helper objects
-                from sendgrid.helpers.mail import Email, Content, Substitution, Mail
-                from_email = Email(sender_email, sender_name)
-                to_email = Email(recipient)
-                text_content = Content('text/plain', text_message)
-                html_content = Content('text/html', html_message)
-                # Prepare Sendgrid Mail object
-                # Note: RFC 1341: text must be first, followed by html
-                mail = Mail(from_email, subject, to_email, text_content)
-                mail.add_content(html_content)
-                # Send mail via the Sendgrid API
-                response = self.sg.client.mail.send.post(request_body=mail.get())
-                print(response.status_code)
-                print(response.body)
-                print(response.headers)
+                from sendgrid.helpers.mail import Email, Mail
             except ImportError:
                 raise ConfigError(SENDGRID_IMPORT_ERROR_MESSAGE)
-            except Exception as e:
-                print(e)
-                print(e.body)
-                raise
+
+            # Send mail via the Sendgrid API. Raises an exception on failure.
+            self.sg.send(Mail(
+                from_email=Email(sender_email, sender_name),
+                to_emails=recipient,
+                subject=subject,
+                plain_text_content=text_message,
+                html_content=html_message))
 

@@ -39,7 +39,6 @@ class DynamoDbAdapter(DbAdapterInterface):
         | Returns object on success.
         | Returns None otherwise.
         """
-        print('dynamo.get(%s, %s)' % (ObjectClass, str(id)))
         resp = self.db.engine.get(ObjectClass, [id])
         if resp:
             return resp[0]
@@ -51,7 +50,6 @@ class DynamoDbAdapter(DbAdapterInterface):
         matching the filters specified in ``**kwargs`` -- case sensitive.
         """
 
-        print('dynamo.find_objects(%s, %s)' % (ObjectClass, str(kwargs)))
 
         query = self.db.engine.query(ObjectClass)
         for field_name, field_value in kwargs.items():
@@ -75,7 +73,6 @@ class DynamoDbAdapter(DbAdapterInterface):
         ``User.query.filter(User.username=='myname').first()``.
         """
 
-        print('dynamo.find_first_object(%s, %s)' % (ObjectClass, str(kwargs)))
         query = self.db.engine.query(ObjectClass)
         for field_name, field_value in kwargs.items():
 
@@ -110,16 +107,12 @@ class DynamoDbAdapter(DbAdapterInterface):
 
     def delete_object(self, object):
         """ Delete object specified by ``object``. """
-        #pdb.set_trace()
         self.db.engine.delete_key(object)#, userid='abc123', id='1')
-        print('dynamo.delete_object(%s)' % object)
         #self.db.session.delete(object)
 
     def commit(self):
         """This method does nothing for DynamoDbAdapter.
         """
-        # pdb.set_trace()
-        print('dynamo.commit()')
         #self.db.engine.sync()
         # self.db.session.commit()
 

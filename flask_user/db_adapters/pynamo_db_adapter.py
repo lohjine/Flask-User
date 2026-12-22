@@ -49,7 +49,7 @@ class PynamoDbAdapter(DbAdapterInterface):
         """
         filter = None
         for k, v in kwargs.items():
-            cond = ObjectClass.getattr(k) == v
+            cond = getattr(ObjectClass, k) == v
             filter = cond if filter is None else filter & cond
 
         return ObjectClass.scan(filter)
@@ -63,7 +63,7 @@ class PynamoDbAdapter(DbAdapterInterface):
             cond = getattr(ObjectClass, k) == v
             filter = cond if filter is None else filter & cond
 
-        return list(ObjectClass.scan(filter, limit=1))[0]
+        return next(iter(ObjectClass.scan(filter)), None)
 
     def ifind_first_object(self, ObjectClass, **kwargs):
         """ Retrieve the first object of type ``ObjectClass``,
@@ -90,7 +90,7 @@ class PynamoDbAdapter(DbAdapterInterface):
 
         for o in ObjectClass.scan(ntfilter):
             for k in tfilters:
-                if getattr(o, k, None).lower() != kwargs[k]:
+                if (getattr(o, k, None) or '').lower() != tfilters[k]:
                     break
             else:
                 # all match

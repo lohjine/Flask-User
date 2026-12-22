@@ -5,7 +5,6 @@
 # Copyright (c) 2013 Ling Thio
 
 import smtplib
-import socket
 
 from flask import current_app
 
@@ -63,8 +62,11 @@ class SMTPEmailAdapter(EmailAdapterInterface):
                 self.mail.send(message)
 
             # Print helpful error messages on exceptions
-            except (socket.gaierror, socket.error) as e:
-                raise EmailError('SMTP Connection error: Check your MAIL_SERVER and MAIL_PORT settings.')
-            except smtplib.SMTPAuthenticationError:
-                raise EmailError('SMTP Authentication error: Check your MAIL_USERNAME and MAIL_PASSWORD settings.')
+            # Note: SMTP exceptions are OSErrors too, so they must be handled first
+            except smtplib.SMTPAuthenticationError as e:
+                raise EmailError('SMTP Authentication error: Check your MAIL_USERNAME and MAIL_PASSWORD settings.') from e
+            except smtplib.SMTPException as e:
+                raise EmailError('SMTP error: %s' % e) from e
+            except OSError as e:
+                raise EmailError('SMTP Connection error: Check your MAIL_SERVER and MAIL_PORT settings.') from e
 
