@@ -14,10 +14,10 @@
 
     {# Username or Email #}
     {% set field = login_form.username if user_manager.USER_ENABLE_USERNAME else login_form.email %}
-    {{ render_field(field, tabindex=110) }}
+    {{ render_field(field, tabindex=110, autocomplete='username') }}
 
     {# Password #}
-    {{ render_field(login_form.password, tabindex=120) }}
+    {{ render_field(login_form.password, tabindex=120, autocomplete='current-password') }}
 
     {# Remember me #}
     {% if user_manager.USER_ENABLE_REMEMBER_ME %}
@@ -41,21 +41,21 @@
 <h1>{%trans%}Register{%endtrans%}</h1>
 
 {# ** Register form ** #}
-<form action="{{ url_for('user.register') }}" method="POST" novalidate formnovalidate class="form" role="form">
+<form action="{{ url_for('user.register') }}" method="POST" novalidate class="form" role="form">
     {{ register_form.hidden_tag() }}
 
     {# Username or Email #}
     {% set field = register_form.username if user_manager.USER_ENABLE_USERNAME else register_form.email %}
-    {{ render_field(field, tabindex=210) }}
+    {{ render_field(field, tabindex=210, autocomplete='username') }}
 
     {% if user_manager.USER_ENABLE_EMAIL and user_manager.USER_ENABLE_USERNAME %}
-        {{ render_field(register_form.email, tabindex=220) }}
+        {{ render_field(register_form.email, tabindex=220, autocomplete='email') }}
     {% endif %}
 
-    {{ render_field(register_form.password, tabindex=230) }}
+    {{ render_field(register_form.password, tabindex=230, autocomplete='new-password') }}
 
     {% if user_manager.USER_REQUIRE_RETYPE_PASSWORD %}
-        {{ render_field(register_form.retype_password, tabindex=240) }}
+        {{ render_field(register_form.retype_password, tabindex=240, autocomplete='new-password') }}
     {% endif %}
 
     {{ render_submit_field(register_form.submit, tabindex=280) }}

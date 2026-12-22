@@ -4,7 +4,7 @@ Base templates
 **templates/base.html**
 
 All Flask-User forms extend from the template file ``tempates/base.h`` and
-Flask-User supplies a built-in version that uses Bootstrap 3.
+Flask-User supplies a built-in version that uses Bootstrap 5.
 
 To make Flask-User use your page template, you will need to create a ``base.html`` template
 file in your application's ``templates`` directory.
