@@ -9,14 +9,10 @@ except ImportError:
             pass
 from flask_user import ConfigError, login_required, roles_required, UserManager, UserMixin
 
-ORM_type = 'SQLAlchemy'   # SQLAlchemy  or MongoEngine
-# ORM_type = 'MongoEngine'   # SQLAlchemy  or MongoEngine
 
 
 def utcnow():
     return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-
-# Use "mongod -dbpath ~/mongodb/data/db" to start the MongoDB deamon
 
 # Setup Flask
 app = Flask(__name__)
@@ -30,12 +26,6 @@ class ConfigClass(object):
     # Flask-SQLAlchemy settings
     SQLALCHEMY_DATABASE_URI = 'sqlite:///tst_app.sqlite'    # File-based SQL database
     SQLALCHEMY_TRACK_MODIFICATIONS = False    # Avoids SQLAlchemy warning
-
-    # Flask-MongoEngine settings
-    MONGODB_SETTINGS = {
-        'db': 'tst_app',
-        'host': 'mongodb://localhost:27017/tst_app'
-    }
 
     # Flask-Mail settings
     MAIL_USERNAME =           os.getenv('MAIL_USERNAME',        'email@example.com')
@@ -66,90 +56,64 @@ app.config.from_object(__name__+'.ConfigClass')
 # Setup Flask-Babel
 babel = Babel(app)
 
-if ORM_type=='SQLAlchemy':
-    # Initialize Flask-SQLAlchemy, using SQLALCHEMY_DATABASE_URI setting
-    from flask_sqlalchemy import SQLAlchemy
-    db = SQLAlchemy(app)
+# Initialize Flask-SQLAlchemy, using SQLALCHEMY_DATABASE_URI setting
+from flask_sqlalchemy import SQLAlchemy
+db = SQLAlchemy(app)
 
-    # Define the User data-model. Make sure to add flask_user UserMixin!!
-    class User(db.Model, UserMixin):
-        __tablename__ = 'users'
-        id = db.Column(db.Integer, primary_key=True)
-        active = db.Column('is_active', db.Boolean(), nullable=False, server_default='0')
+# Define the User data-model. Make sure to add flask_user UserMixin!!
+class User(db.Model, UserMixin):
+    __tablename__ = 'users'
+    id = db.Column(db.Integer, primary_key=True)
+    active = db.Column('is_active', db.Boolean(), nullable=False, server_default='0')
 
-        # User authentication information
-        username = db.Column(db.String(50), nullable=True, unique=True)
-        email = db.Column(db.String(255, collation='NOCASE'), nullable=True, unique=True)
-        email_confirmed_at = db.Column(db.DateTime())
-        password = db.Column(db.String(255), nullable=False, server_default='')
+    # User authentication information
+    username = db.Column(db.String(50), nullable=True, unique=True)
+    email = db.Column(db.String(255, collation='NOCASE'), nullable=True, unique=True)
+    email_confirmed_at = db.Column(db.DateTime())
+    password = db.Column(db.String(255), nullable=False, server_default='')
 
-        # User information
-        first_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
-        last_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
+    # User information
+    first_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
+    last_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
 
-        # Relationships
-        roles = db.relationship('Role', secondary='user_roles',
-                backref=db.backref('users', lazy='dynamic'))
+    # Relationships
+    roles = db.relationship('Role', secondary='user_roles',
+            backref=db.backref('users', lazy='dynamic'))
 
-    # Define UserEmail DataModel.
-    class UserEmail(db.Model):
-        __tablename__ = 'user_emails'
-        id = db.Column(db.Integer, primary_key=True)
-        user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-        user = db.relationship('User', uselist=False)
+# Define UserEmail DataModel.
+class UserEmail(db.Model):
+    __tablename__ = 'user_emails'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    user = db.relationship('User', uselist=False)
 
-        # User email information
-        email = db.Column(db.String(255), nullable=True, unique=True)
-        email_confirmed_at = db.Column(db.DateTime())
-        is_primary = db.Column(db.Boolean(), nullable=False, default=False)
+    # User email information
+    email = db.Column(db.String(255), nullable=True, unique=True)
+    email_confirmed_at = db.Column(db.DateTime())
+    is_primary = db.Column(db.Boolean(), nullable=False, default=False)
 
-    class UserInvitation(db.Model):
-        __tablename__ = 'user_invitations'
-        id = db.Column(db.Integer, primary_key=True)
-        email = db.Column(db.String(255), nullable=False)
-        # save the user of the invitee
-        invited_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-        invited_by_user = db.relationship('User', uselist=False)
-        # token used for registration page to identify user registering
-        token = db.Column(db.String(100), nullable=False, server_default='')
+class UserInvitation(db.Model):
+    __tablename__ = 'user_invitations'
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(255), nullable=False)
+    # save the user of the invitee
+    invited_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    invited_by_user = db.relationship('User', uselist=False)
+    # token used for registration page to identify user registering
+    token = db.Column(db.String(100), nullable=False, server_default='')
 
-    # Define the Role data-model
-    class Role(db.Model):
-        __tablename__ = 'roles'
-        id = db.Column(db.Integer(), primary_key=True)
-        name = db.Column(db.String(50), unique=True)
+# Define the Role data-model
+class Role(db.Model):
+    __tablename__ = 'roles'
+    id = db.Column(db.Integer(), primary_key=True)
+    name = db.Column(db.String(50), unique=True)
 
-    # Define the UserRoles data-model
-    class UserRoles(db.Model):
-        __tablename__ = 'user_roles'
-        id = db.Column(db.Integer(), primary_key=True)
-        user_id = db.Column(db.Integer(), db.ForeignKey('users.id', ondelete='CASCADE'))
-        role_id = db.Column(db.Integer(), db.ForeignKey('roles.id', ondelete='CASCADE'))
-
-
-if ORM_type == 'MongoEngine':
-    # Initialize Flask-MongoEngine, using MONGODB_SETTINGS setting
-    from flask_mongoengine import MongoEngine
-
-    db = MongoEngine(app)
-
-    # Define the User document.
-    # NB: Make sure to add flask_user UserMixin !!!
-    class User(db.Document, UserMixin):
-
-        # User authentication information
-        username = db.StringField(default='')
-        email = db.StringField(default='')
-        password = db.StringField()
-        email_confirmed_at = db.DateTimeField(default=None)
-
-        # User information
-        first_name = db.StringField(default='')
-        last_name = db.StringField(default='')
-
-        # Relationships
-        # roles = ListField(StringField(), required=False, default_empty=True)
-        roles = db.ListField(db.StringField(), default=[])
+# Define the UserRoles data-model
+class UserRoles(db.Model):
+    __tablename__ = 'user_roles'
+    id = db.Column(db.Integer(), primary_key=True)
+    user_id = db.Column(db.Integer(), db.ForeignKey('users.id', ondelete='CASCADE'))
+    role_id = db.Column(db.Integer(), db.ForeignKey('roles.id', ondelete='CASCADE'))
 
 
 # Define custom UserManager class
@@ -177,12 +141,7 @@ def init_app(app, test_config=None):                # For automated tests
         app.config.update(test_config)
 
     # Setup Flask-User
-    if ORM_type == 'SQLAlchemy':
-        RoleClass = Role
-        user_manager = CustomUserManager(app, db, User, UserInvitationClass=UserInvitation, RoleClass=RoleClass)
-    else:
-        RoleClass = None
-        user_manager = CustomUserManager(app, db, User, RoleClass=RoleClass)
+    user_manager = CustomUserManager(app, db, User, UserInvitationClass=UserInvitation, RoleClass=Role)
 
     # Test MAIL_DEFAULT_SENDER parser
     assert user_manager.USER_EMAIL_SENDER_NAME=='TestApp'
@@ -256,8 +215,7 @@ def init_app(app, test_config=None):                # For automated tests
 
     # For testing only
     app.db = db
-    if ORM_type == 'SQLAlchemy':
-        app.UserEmailClass = UserEmail
+    app.UserEmailClass = UserEmail
 
     return app
 
@@ -265,4 +223,4 @@ def init_app(app, test_config=None):                # For automated tests
 # Start development web server
 if __name__=='__main__':
     app = init_app(app)
-    app.run(host='0.0.0.0', port=5555, debug=True)
+    app.run(port=5555, debug=True)

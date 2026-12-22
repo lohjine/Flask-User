@@ -8,7 +8,6 @@ import os
 import uuid
 
 from flask import Flask, render_template_string
-from flask_mail import Mail
 from flask_user import login_required, UserManager, UserMixin
 from pynamodb.models import Model
 from pynamodb.indexes import GlobalSecondaryIndex, AllProjection
@@ -20,7 +19,6 @@ from pynamodb.attributes import UnicodeAttribute, BooleanAttribute, UTCDateTimeA
 class ConfigClass(object):
     # Flask settings
     SECRET_KEY = os.getenv('SECRET_KEY', 'This is an INSECURE secret!! DO NOT use this in production!!')
-    CSRF_ENABLED = True
 
     # Flask-Mail settings
     MAIL_USERNAME = os.getenv('MAIL_USERNAME', 'email@example.com')
@@ -42,8 +40,7 @@ def create_app():
     app.config.from_object(__name__ + '.ConfigClass')
 
     # Initialize Flask extensions
-    db = None
-    mail = Mail(app)  # Initialize Flask-Mail
+    db = None    # Not used with PynamoDB
 
     # Define the User data model. Make sure to add flask_user UserMixin !!!
     class UsernameIndex(GlobalSecondaryIndex):
@@ -65,6 +62,7 @@ def create_app():
     class User(Model, UserMixin):
         class Meta:
             table_name = 'users'
+            region = os.getenv('AWS_REGION', 'us-east-1')
 
         id = UnicodeAttribute(hash_key=True, default=lambda: str(uuid.uuid1()))
         active = BooleanAttribute()
@@ -90,17 +88,18 @@ def create_app():
     user_manager = UserManager(app, db, User)
 
     # Create all database tables
-    print('create_schema()')
     user_manager.db_manager.create_all_tables()
-    print('created_schema()')
 
     # The Home page is accessible to anyone
     @app.route('/')
     def home_page():
         return render_template_string("""
+            {% extends "flask_user_layout.html" %}
             {% block content %}
                 <h2>Home page</h2>
                 <p>This page can be accessed by anyone.</p><br/>
+                <p><a href={{ url_for('user.register') }}>Register</a></p>
+                <p><a href={{ url_for('user.login') }}>Sign in</a></p>
                 <p><a href={{ url_for('home_page') }}>Home page</a> (anyone)</p>
                 <p><a href={{ url_for('members_page') }}>Members page</a> (login required)</p>
             {% endblock %}
@@ -111,9 +110,12 @@ def create_app():
     @login_required  # Use of @login_required decorator
     def members_page():
         return render_template_string("""
+            {% extends "flask_user_layout.html" %}
             {% block content %}
                 <h2>Members page</h2>
                 <p>This page can only be accessed by authenticated users.</p><br/>
+                <p><a href={{ url_for('user.register') }}>Register</a></p>
+                <p><a href={{ url_for('user.login') }}>Sign in</a></p>
                 <p><a href={{ url_for('home_page') }}>Home page</a> (anyone)</p>
                 <p><a href={{ url_for('members_page') }}>Members page</a> (login required)</p>
             {% endblock %}
@@ -123,6 +125,6 @@ def create_app():
 
 
 # Start development web server
-app = create_app()
 if __name__ == '__main__':
+    app = create_app()
     app.run(port=5000, debug=True)    # Never expose the debugger with host='0.0.0.0'

@@ -4,8 +4,8 @@
 # - Using class-based configuration (instead of file-based configuration)
 # - Using string-based templates (instead of file-based templates)
 
+import mongoengine as db
 from flask import Flask, render_template_string
-from flask_mongoengine import MongoEngine
 from flask_user import login_required, UserManager, UserMixin
 
 
@@ -16,11 +16,8 @@ class ConfigClass(object):
     # Flask settings
     SECRET_KEY = 'This is an INSECURE secret!! DO NOT use this in production!!'
 
-    # Flask-MongoEngine settings
-    MONGODB_SETTINGS = {
-        'db': 'tst_app',
-        'host': 'mongodb://localhost:27017/tst_app'
-    }
+    # MongoEngine settings
+    MONGODB_URI = 'mongodb://localhost:27017/tst_app'
 
     # Flask-User settings
     USER_APP_NAME = "Flask-User MongoDB App"      # Shown in and email templates and page footers
@@ -36,8 +33,8 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(__name__+'.ConfigClass')
 
-    # Setup Flask-MongoEngine
-    db = MongoEngine(app)
+    # Connect to the MongoDB server
+    db.connect(host=app.config['MONGODB_URI'])
 
     # Define the User document.
     # NB: Make sure to add flask_user UserMixin !!!

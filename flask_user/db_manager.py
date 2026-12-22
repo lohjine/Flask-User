@@ -15,7 +15,7 @@ class DBManager(object):
 
         Args:
             app(Flask): The Flask application instance.
-            db: The Object-Database Mapper instance.
+            db: The Flask-SQLAlchemy instance, or the Flywheel engine. Not used with MongoEngine and PynamoDB.
             UserClass: The User class.
             UserEmailClass: Optional UserEmail class for multiple-emails-per-user feature.
             UserInvitationClass: Optional UserInvitation class for user-invitation feature.
@@ -41,22 +41,22 @@ class DBManager(object):
             except ImportError:
                 pass  # Ignore ImportErrors
 
-        # Check if db is a MongoEngine instance
+        # Check if the UserClass is a MongoEngine Document
         if self.db_adapter is None:
             try:
-                from flask_mongoengine import MongoEngine
+                from mongoengine.base import BaseDocument
 
-                if isinstance(db, MongoEngine):
+                if issubclass(UserClass, BaseDocument):
                     self.db_adapter = MongoDbAdapter(app, db)
             except ImportError:
                 pass  # Ignore ImportErrors
 
-        # Check if db is a Flywheel instance
-        if self.db_adapter is None: # pragma: no cover
+        # Check if the UserClass is a Flywheel Model
+        if self.db_adapter is None:
             try:
-                from flask_flywheel import Flywheel
+                from flywheel import Model
 
-                if isinstance(db, Flywheel):
+                if issubclass(UserClass, Model):
                     self.db_adapter = DynamoDbAdapter(app, db)
             except ImportError:
                 pass  # Ignore ImportErrors
@@ -74,8 +74,8 @@ class DBManager(object):
         # Check self.db_adapter
         if self.db_adapter is None:
             raise ConfigError(
-                'No Flask-SQLAlchemy, Flask-MongoEngine or Flask-Flywheel installed and no Pynamo Model in use.'\
-                ' You must install one of these Flask extensions.')
+                "The 'db' parameter is not a Flask-SQLAlchemy instance, and the User class is not a"
+                ' MongoEngine Document, PynamoDB Model or Flywheel Model.')
 
 
     def add_user_role(self, user, role_name):
@@ -247,14 +247,12 @@ class DBManager(object):
         | Return False otherwise.
         """
 
-        # Return True if new_username equals current user's username
-        if self.user_manager.call_or_get(current_user.is_authenticated):
-            if new_username == current_user.username:
-                return True
+        user = self.find_user_by_username(new_username)
+        if user is None:
+            return True
 
-        # Return True if new_username does not exist,
-        # Return False otherwise.
-        return self.find_user_by_username(new_username) == None
+        # Usernames are case insensitive, so users can change the capitals of their own username
+        return bool(self.user_manager.call_or_get(current_user.is_authenticated)) and user.id == current_user.id
 
 
     # def delete_role_name(self, role_name):

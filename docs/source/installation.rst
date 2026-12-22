@@ -28,17 +28,13 @@ If you configure/customize Flask-User away from their defaults, certain packages
 
 Optional integrations
 ---------------------
-The default installation supports the maintained SQLAlchemy and SMTP path.
-Legacy optional adapters are available through extras when an application
-explicitly needs them::
+The default installation supports SQLAlchemy and SMTP.
+Install one of these extras for other features::
 
     pip install Flask-User[i18n]       # Translations, through Flask-Babel
-    pip install Flask-User[mongo]      # Flask-MongoEngine/MongoEngine
-    pip install Flask-User[pynamodb]   # PynamoDB
-    pip install Flask-User[dynamodb]   # Flask-Flywheel
+    pip install Flask-User[auth0]      # Sign in with Auth0
+    pip install Flask-User[mongo]      # MongoDB, through MongoEngine
+    pip install Flask-User[pynamodb]   # DynamoDB, through PynamoDB
+    pip install Flask-User[dynamodb]   # DynamoDB, through Flywheel (no longer maintained)
     pip install Flask-User[sendgrid]   # SendGrid
-    pip install Flask-User[sendmail]   # Flask-Sendmail
-
-These integrations depend on external services or system mailers and should be
-verified in the target environment.
 

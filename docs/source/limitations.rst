@@ -26,14 +26,16 @@ It ships with a SQLDbAdapter to support a wide range of SQL databases via Flask-
 
 SQLAlchemy is the maintained and tested default path for the modern Flask stack.
 
-It also ships with legacy optional adapters for MongoDB via Flask-MongoEngine,
-DynamoDB via Flask-Flywheel, and DynamoDB via PynamoDB. These integrations are
-not installed by default. Install the matching extra and verify against your
-database/service before relying on them in an application::
+It also ships with adapters for MongoDB (MongoEngine) and DynamoDB (PynamoDB or Flywheel).
+Install the matching extra to use them::
 
     pip install Flask-User[mongo]
-    pip install Flask-User[dynamodb]
     pip install Flask-User[pynamodb]
+    pip install Flask-User[dynamodb]
+
+They are tested against in-memory databases, and support a single email address per user.
+Flywheel is no longer maintained, and its date fields fail on current Python versions.
+It only supports signing in with a username. Use PynamoDB for new apps.
 
 Custom DbAdapters can be implemented to support other Databases.
 

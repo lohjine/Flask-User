@@ -1,6 +1,5 @@
 MongoDB App
 ===========
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst
 
 --------
@@ -8,7 +7,7 @@ MongoDB App
 Flask-User can work with MongoDB databases by replacing the default SQLDbAdapter
 with the provided MongoDbAdapter.
 
-The MONGODB_SETTINGS in this example requires a MongoDB server running on localhost:27017 (its default).
+The MONGODB_URI in this example requires a MongoDB server running on localhost:27017 (its default).
 
 Install Flask-User
 ------------------
@@ -26,13 +25,12 @@ We recommend making use of virtualenv and virtualenvwrapper::
     # Install Flask-User
     pip install flask-user
 
-Install Flask-MongoEngine
--------------------------
+Install MongoEngine
+-------------------
 
 ::
 
-   # Install Flask-MongoEngine
-   pip install Flask-MongoEngine
+   pip install mongoengine
 
 
 Create the mongodb_app.py file
@@ -45,7 +43,7 @@ Create the mongodb_app.py file
 .. literalinclude:: ../../example_apps/mongodb_app.py
    :language: python
    :linenos:
-   :emphasize-lines: 9, 25-29, 43-44, 58-59, 79
+   :emphasize-lines: 9, 22-26, 40-41, 55-56, 76
 
 Highlighted lines shows the few additional Flask-User code lines.
 
@@ -67,5 +65,4 @@ Troubleshooting
 
 --------
 
-.. include:: includes/submenu_defs.rst
 .. include:: includes/quickstart_submenu.rst

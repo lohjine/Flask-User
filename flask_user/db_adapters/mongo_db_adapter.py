@@ -11,18 +11,18 @@ from flask_user.db_adapters import DbAdapterInterface
 
 class MongoDbAdapter(DbAdapterInterface):
     """ Implements the DbAdapter interface to find, add, update and delete
-    database objects using Flask-MongoEngine.
+    database objects using MongoEngine.
     """
 
     def __init__(self, app, db):
         """Args:
             app(Flask): The Flask appliation instance.
-            db(MongoEngine): The MongoEngine object-database mapper instance.
+            db: Not used. Call ``mongoengine.connect()`` in your app.
 
         | Example:
         |    app = Flask(__name__)
-        |    db = MongoEngine()
-        |    db_adapter = MongoDbAdapter(app, db)
+        |    mongoengine.connect(host='mongodb://localhost:27017/my_app')
+        |    db_adapter = MongoDbAdapter(app, None)
         """
         # This no-op method is defined to show it in Sphinx docs in order 'bysource'
         super(MongoDbAdapter, self).__init__(app, db)
@@ -41,9 +41,11 @@ class MongoDbAdapter(DbAdapterInterface):
         | Returns object on success.
         | Returns None otherwise.
         """
+        from mongoengine.errors import ValidationError    # Raised when id is not a valid ObjectId
+
         try:
             object = ObjectClass.objects.get(id=id)
-        except (ObjectClass.DoesNotExist, ObjectClass.MultipleObjectsReturned):
+        except (ObjectClass.DoesNotExist, ObjectClass.MultipleObjectsReturned, ValidationError):
             object = None
         return object
 
@@ -109,23 +111,12 @@ class MongoDbAdapter(DbAdapterInterface):
         pass
 
     def drop_all_tables(self):
-        """Drop all document collections of the database.
+        """Drop the document collections of the User, UserEmail and UserInvitation classes.
 
         .. warning:: ALL DATA WILL BE LOST. Use only for automated testing.
         """
 
-        # Retrieve database name from application config
-        app = self.db.app
-        mongo_settings = app.config['MONGODB_SETTINGS']
-        database_name = mongo_settings['db']
-
-        # Flask-MongoEngine is built on MongoEngine, which is built on PyMongo.
-        # To drop database collections, we need to access the PyMongo Database object,
-        # which is stored in the PyMongo MongoClient object,
-        # which is stored in app.extensions['mongoengine'][self]['conn']
-        py_mongo_mongo_client = app.extensions['mongoengine'][self.db]['conn']
-        py_mongo_database = py_mongo_mongo_client[database_name]
-
-        # Use the PyMongo Database object
-        for collection_name in py_mongo_database.collection_names():
-            py_mongo_database.drop_collection(collection_name)
+        db_manager = self.user_manager.db_manager
+        for ObjectClass in (db_manager.UserClass, db_manager.UserEmailClass, db_manager.UserInvitationClass):
+            if ObjectClass:
+                ObjectClass.drop_collection()

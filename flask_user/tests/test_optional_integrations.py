@@ -48,20 +48,3 @@ def test_sendgrid_adapter_names_missing_dependency_extra(minimal_app, monkeypatc
         SendgridEmailAdapter(minimal_app)
 
     assert 'pip install sendgrid' in str(exc_info.value)
-
-
-def test_sendmail_adapter_names_missing_dependency_extra(minimal_app, monkeypatch):
-    real_import = __import__
-
-    def fake_import(name, *args, **kwargs):
-        if name == 'flask_sendmail':
-            raise ImportError
-        return real_import(name, *args, **kwargs)
-
-    monkeypatch.setattr('builtins.__import__', fake_import)
-    from flask_user.email_adapters import SendmailEmailAdapter
-
-    with pytest.raises(ConfigError) as exc_info:
-        SendmailEmailAdapter(minimal_app)
-
-    assert 'pip install Flask-Sendmail' in str(exc_info.value)

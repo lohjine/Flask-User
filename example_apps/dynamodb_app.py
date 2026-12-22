@@ -3,15 +3,15 @@
 # - Placing everything in one file
 # - Using class-based configuration (instead of file-based configuration)
 # - Using string-based templates (instead of file-based templates)
+#
+# Flywheel is no longer maintained, and its date fields fail on current Python versions. This example
+# can therefore only sign in with a username. Use PynamoDB for new apps. See pynamodb_app.py.
 
 import os
+
 from flask import Flask, render_template_string
-from flask_mail import Mail
 from flask_user import login_required, UserManager, UserMixin
-from flywheel import Model, Field, GlobalIndex
-from flask_flywheel import Flywheel
-from datetime import datetime
-import uuid
+from flywheel import Engine, Field, GlobalIndex, Model
 
 
 # Use a Class-based config to avoid needing a 2nd file
@@ -19,18 +19,14 @@ import uuid
 class ConfigClass(object):
     # Flask settings
     SECRET_KEY = os.getenv('SECRET_KEY', 'This is an INSECURE secret!! DO NOT use this in production!!')
-    CSRF_ENABLED = True
 
-    # Flask-Mail settings
-    MAIL_USERNAME = os.getenv('MAIL_USERNAME', 'email@example.com')
-    MAIL_PASSWORD = os.getenv('MAIL_PASSWORD', 'password')
-    MAIL_DEFAULT_SENDER = os.getenv('MAIL_DEFAULT_SENDER', '"MyApp" <noreply@example.com>')
-    MAIL_SERVER = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
-    MAIL_PORT = int(os.getenv('MAIL_PORT', '465'))
-    MAIL_USE_SSL = int(os.getenv('MAIL_USE_SSL', True))
+    # Amazon Web Services settings. Credentials are read from the usual AWS environment variables or files.
+    AWS_REGION = os.getenv('AWS_REGION', 'us-east-1')
 
     # Flask-User settings
-    USER_APP_NAME = "AppName"  # Used by email templates
+    USER_APP_NAME = "Flask-User DynamoDB App"  # Shown in page footers
+    USER_ENABLE_EMAIL = False    # Disable email authentication
+    USER_ENABLE_USERNAME = True  # Enable username authentication
 
 
 def create_app():
@@ -40,9 +36,9 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(__name__ + '.ConfigClass')
 
-    # Initialize Flask extensions
-    db = Flywheel(app)  # Initialize Flask-Flywheel
-    mail = Mail(app)  # Initialize Flask-Mail
+    # Connect to DynamoDB
+    db = Engine()
+    db.connect_to_region(app.config['AWS_REGION'])
 
     # Define the User data model. Make sure to add flask_user UserMixin !!!
     class User(Model, UserMixin):
@@ -53,8 +49,7 @@ def create_app():
                 'write': 1,
             },
             'global_indexes': [
-                GlobalIndex.all('email-username', 'username').throughput(read=1, write=1),
-                GlobalIndex.all('email-index', 'email').throughput(read=1, write=1)
+                GlobalIndex.all('username-index', 'username').throughput(read=1, write=1),
             ],
         }
 
@@ -65,36 +60,27 @@ def create_app():
         username = Field()
         password = Field()
 
-        # User email information
-        email = Field()
-        email_confirmed_at = Field(data_type=datetime)
-
         # User information
         first_name = Field()
         last_name = Field()
-
-        def get_id(self):
-            if self.id is None:
-                self.id = str(uuid.uuid1())
-            return self.id
 
     # Setup Flask-User
     user_manager = UserManager(app, db, User)
 
     # Create all database tables
-    db.engine.register(User)
-    print('create_schema()')
-    db.engine.create_schema()
-    print('created_schema()')
+    db.register(User)
+    db.create_schema()
 
     # The Home page is accessible to anyone
     @app.route('/')
     def home_page():
         return render_template_string("""
-            {% extends "base.html" %}
+            {% extends "flask_user_layout.html" %}
             {% block content %}
                 <h2>Home page</h2>
                 <p>This page can be accessed by anyone.</p><br/>
+                <p><a href={{ url_for('user.register') }}>Register</a></p>
+                <p><a href={{ url_for('user.login') }}>Sign in</a></p>
                 <p><a href={{ url_for('home_page') }}>Home page</a> (anyone)</p>
                 <p><a href={{ url_for('members_page') }}>Members page</a> (login required)</p>
             {% endblock %}
@@ -105,10 +91,12 @@ def create_app():
     @login_required  # Use of @login_required decorator
     def members_page():
         return render_template_string("""
-            {% extends "base.html" %}
+            {% extends "flask_user_layout.html" %}
             {% block content %}
                 <h2>Members page</h2>
                 <p>This page can only be accessed by authenticated users.</p><br/>
+                <p><a href={{ url_for('user.register') }}>Register</a></p>
+                <p><a href={{ url_for('user.login') }}>Sign in</a></p>
                 <p><a href={{ url_for('home_page') }}>Home page</a> (anyone)</p>
                 <p><a href={{ url_for('members_page') }}>Members page</a> (login required)</p>
             {% endblock %}
@@ -118,7 +106,7 @@ def create_app():
 
 
 # Start development web server
-app = create_app()
 if __name__ == '__main__':
+    app = create_app()
     app.run(port=5000, debug=True)    # Never expose the debugger with host='0.0.0.0'
 

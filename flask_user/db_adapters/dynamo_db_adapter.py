@@ -6,32 +6,35 @@
 
 # Non-system imports are moved into the methods to make them an optional requirement
 
+import uuid
+
 from flask_user.db_adapters import DbAdapterInterface
 
 
 class DynamoDbAdapter(DbAdapterInterface):
     """ Implements the DbAdapter interface to find, add, update and delete
-    database objects using Flask-Flywheel.
+    database objects using Flywheel.
     """
 
     def __init__(self, app, db):
         """Args:
             app(Flask): The Flask appliation instance.
-            db(Flywheel): The Flywheel object-database mapper instance.
+            db(Engine): The Flywheel engine.
 
         | Example:
         |    app = Flask(__name__)
-        |    db = Flywheel()
+        |    db = flywheel.Engine()
         |    db_adapter = DynamoDbAdapter(app, db)
         """
         # This no-op method is defined to show it in Sphinx docs in order 'bysource'
         super(DynamoDbAdapter, self).__init__(app, db)
+        self.engine = getattr(db, 'engine', db)
 
     def add_object(self, object):
         """Add object to db session. Only for session-centric object-database mappers."""
         if object.id is None:
-            object.get_id()
-        self.db.engine.save(object)
+            object.id = str(uuid.uuid4())
+        self.engine.save(object)
 
     def get_object(self, ObjectClass, id):
         """ Retrieve object of type ``ObjectClass`` by ``id``.
@@ -39,54 +42,33 @@ class DynamoDbAdapter(DbAdapterInterface):
         | Returns object on success.
         | Returns None otherwise.
         """
-        resp = self.db.engine.get(ObjectClass, [id])
-        if resp:
-            return resp[0]
-        else:
-            return None
+        resp = self.engine.get(ObjectClass, [id])
+        return resp[0] if resp else None
 
     def find_objects(self, ObjectClass, **kwargs):
         """ Retrieve all objects of type ``ObjectClass``,
         matching the filters specified in ``**kwargs`` -- case sensitive.
         """
-
-
-        query = self.db.engine.query(ObjectClass)
+        filters = []
         for field_name, field_value in kwargs.items():
 
             # Make sure that ObjectClass has a 'field_name' property
             field = getattr(ObjectClass, field_name, None)
             if field is None:
                 raise KeyError("DynamoDBAdapter.find_objects(): Class '%s' has no field '%s'." % (ObjectClass, field_name))
+            filters.append(field == field_value)
 
-            # Add a case sensitive filter to the query
-            query = query.filter(field == field_value)
-
-        # Execute query
-        return query.all(desc=True)
+        try:
+            # A query is fast, but needs an index for these fields
+            return self.engine.query(ObjectClass).filter(*filters).all()
+        except ValueError:
+            return self.engine.scan(ObjectClass).filter(*filters).all()
 
     def find_first_object(self, ObjectClass, **kwargs):
         """ Retrieve the first object of type ``ObjectClass``,
         matching the filters specified in ``**kwargs`` -- case sensitive.
-
-        ``find_first_object(User, username='myname')`` translates to
-        ``User.query.filter(User.username=='myname').first()``.
         """
-
-        query = self.db.engine.query(ObjectClass)
-        for field_name, field_value in kwargs.items():
-
-            # Make sure that ObjectClass has a 'field_name' property
-            field = getattr(ObjectClass, field_name, None)
-            if field is None:
-                raise KeyError("DynamoDBAdapter.find_first_object(): Class '%s' has no field '%s'." % (ObjectClass, field_name))
-
-            # Add a case sensitive filter to the query
-            query = query.filter(field == field_value)
-
-        # Execute query
-        out = query.first(desc=True)#, attributes=['password'])
-        return out
+        return next(iter(self.find_objects(ObjectClass, **kwargs)), None)
 
     def ifind_first_object(self, ObjectClass, **kwargs):
         """ Retrieve the first object of type ``ObjectClass``,
@@ -94,39 +76,43 @@ class DynamoDbAdapter(DbAdapterInterface):
 
         | If USER_IFIND_MODE is 'nocase_collation' this method maps to find_first_object().
         | If USER_IFIND_MODE is 'ifind' this method performs a case insensitive find.
+
+        DynamoDB has no case insensitive search, so 'ifind' reads the entire table.
+        Large sites should store lower case emails and usernames, and use 'nocase_collation'.
         """
         # Call regular find() if USER_IFIND_MODE is nocase_collation
         if self.user_manager.USER_IFIND_MODE=='nocase_collation':
             return self.find_first_object(ObjectClass, **kwargs)
 
-        raise NotImplementedError
+        for object in self.engine.scan(ObjectClass):
+            if all((getattr(object, field_name) or '').lower() == field_value.lower()
+                   for field_name, field_value in kwargs.items()):
+                return object
+        return None
 
     def save_object(self, object, **kwargs):
         """ Save object. Only for non-session centric Object-Database Mappers."""
-        self.db.engine.sync(object)
+        self.engine.sync(object)
 
     def delete_object(self, object):
         """ Delete object specified by ``object``. """
-        self.db.engine.delete_key(object)#, userid='abc123', id='1')
-        #self.db.session.delete(object)
+        self.engine.delete(object)
 
     def commit(self):
         """This method does nothing for DynamoDbAdapter.
         """
-        #self.db.engine.sync()
-        # self.db.session.commit()
 
 
     # Database management methods
     # ---------------------------
 
     def create_all_tables(self):
-        """This method does nothing for DynamoDbAdapter."""
-        self.db.engine.create_schema()
+        """Create database tables for all data-models that are registered with the engine."""
+        self.engine.create_schema()
 
     def drop_all_tables(self):
-        """Drop all document collections of the database.
+        """Drop all tables.
 
         .. warning:: ALL DATA WILL BE LOST. Use only for automated testing.
         """
-        self.db.engine.delete_schema()
+        self.engine.delete_schema()

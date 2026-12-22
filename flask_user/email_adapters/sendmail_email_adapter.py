@@ -4,33 +4,28 @@
 # Author: Ling Thio <ling.thio@gmail.com>
 # Copyright (c) 2013 Ling Thio
 
-# Non-system imports are moved into the methods to make them an optional requirement
+import subprocess
+from email.message import EmailMessage
+from email.utils import formataddr
 
-from flask_user import current_app, ConfigError
+from flask_user import current_app, EmailError
 from flask_user.email_adapters import EmailAdapterInterface
 
 
 class SendmailEmailAdapter(EmailAdapterInterface):
-    """ Implements the EmailAdapter interface to send emails with sendmail using Flask-Sendmail."""
-    def __init__(self, app, sender_email=None, sender_name=None):
-        """Check config settings and setup Flask-Sendemail.
+    """ Implements the EmailAdapter interface to send emails with the ``sendmail`` program of this server.
 
-        Args:
+    Set ``MAIL_MAILER`` if the program is not at ``/usr/sbin/sendmail``.
+    """
+    def __init__(self, app, sender_email=None, sender_name=None):
+        """Args:
             app(Flask): The Flask application instance.
         """
-
         super(SendmailEmailAdapter, self).__init__(app)
-
-        # Setup Flask-Mail
-        try:
-            from flask_sendmail import Mail
-        except ImportError:
-            raise ConfigError(
-                "The Flask-Sendmail package is missing. Install Flask-Sendmail with 'pip install Flask-Sendmail'.")
-        self.mail = Mail(app)
+        self.sendmail_path = app.config.get('MAIL_MAILER', '/usr/sbin/sendmail')
 
     def send_email_message(self, recipient, subject, html_message, text_message, sender_email, sender_name):
-        """ Send email message via Flask-Sendmail.
+        """ Send email message via sendmail.
 
         Args:
             recipient: Email address or tuple of (Name, Email-address).
@@ -38,18 +33,19 @@ class SendmailEmailAdapter(EmailAdapterInterface):
             html_message: The message body in HTML.
             text_message: The message body in plain text.
         """
+        if current_app.testing:
+            return
 
-        if not current_app.testing:  # pragma: no cover
+        # Prepare email message
+        message = EmailMessage()
+        message['Subject'] = subject
+        message['From'] = formataddr((sender_name, sender_email))
+        message['To'] = recipient if isinstance(recipient, str) else formataddr(recipient)
+        message.set_content(text_message)
+        message.add_alternative(html_message, subtype='html')
 
-            # Prepare email message
-            from flask_sendmail import Message
-            message = Message(
-                subject,
-                recipients=[recipient],
-                html=html_message,
-                body=text_message)
-
-            # Send email message
-            self.mail.send(message)
-
-
+        # Send email message. '-t' reads the recipients from the message, '-i' ignores lines with a single dot.
+        try:
+            subprocess.run([self.sendmail_path, '-t', '-i'], input=bytes(message), check=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise EmailError('Sendmail error: Check your MAIL_MAILER setting. %s' % e) from e

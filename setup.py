@@ -2,7 +2,7 @@ from setuptools import find_packages, setup
 
 __title__       = 'Flask-User'
 __description__ = 'Customizable User Authentication & User Management: Register, Confirm, Login, Change username/password, Forgot password and more.'
-__version__     = '1.0.2.3'
+__version__     = '1.1.0'
 __url__         = 'https://github.com/lingthio/Flask-User'
 __author__      = 'Ling Thio'
 __author_email__= 'ling.thio@gmail.com'
@@ -83,29 +83,29 @@ setup(
         'i18n': [
             'Flask-Babel>=4',
         ],
+        'auth0': [
+            'requests>=2.32',
+        ],
         'mongo': [
-            'Flask-MongoEngine',
             'mongoengine',
         ],
         'pynamodb': [
             'pynamodb',
         ],
         'dynamodb': [
-            'Flask-Flywheel',
+            'flywheel',
         ],
         'sendgrid': [
             'sendgrid>=6',
         ],
-        'sendmail': [
-            'Flask-Sendmail',
-        ],
+        'sendmail': [],    # Uses the sendmail program. Kept for existing requirements files.
         'all-optional': [
-            'Flask-MongoEngine',
+            'Flask-Babel>=4',
+            'requests>=2.32',
             'mongoengine',
             'pynamodb',
-            'Flask-Flywheel',
+            'flywheel',
             'sendgrid>=6',
-            'Flask-Sendmail',
         ],
     },
 )
