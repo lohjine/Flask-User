@@ -18,6 +18,7 @@ Flask-User v1.1
 
 | **Attention:**
 | Flask-User v1.1 is a Production/Stable version.
+| Upgrading an existing site? See `UPGRADING.md <https://github.com/lohjine/Flask-User-starter-app/blob/master/UPGRADING.md>`_ of the starter app.
 | The previous version is `Flask-User v0.6 <http://flask-user.readthedocs.io/en/v0.6/>`_.
 
 
