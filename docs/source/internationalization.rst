@@ -19,36 +19,30 @@ Flask-User ships with the following language translations:
 * Ukrainian (uk)
 
 They can be found in the Flask-User installation directory, under the ``translations`` subdirectory.
-Each translation file is called ``flask_user.mo`` (called a domain translation)
-to differentiate from your application's translations, typically called ``messages.mo``
+Each translation file is called ``flask_user.po`` (called a domain translation)
+to differentiate from your application's translations, typically called ``messages.po``.
+Flask-User reads the ``.po`` files directly; they do not need to be compiled.
 
-REQUIRED: Installing Flask-BabelEx
+REQUIRED: Installing Flask-Babel
+--------------------------------
+Flask-User uses ``Flask-Babel``. The older ``Flask-BabelEx`` does not support Flask 3
+and is no longer used::
+
+    pip install Flask-Babel
+
+REQUIRED: Initializing Flask-Babel
 ----------------------------------
-There are two distinct Flask extensions for managing translations: ``Flask-Babel``
-and ``Flask-BabelEx``.
 
-Flask-User relies on the domain-specific abilities of ``Flask-BabelEx``
-and will not translate with ``Flask-Babel``::
+Flask-Babel must be initialized:
 
-    # Uninstall Flask-Babel if needed
-    pip uninstall Flask-Babel
-
-    # Install Flask-BabelEx
-    pip install Flask-BabelEx
-
-REQUIRED: Initializing Flask-BabelEx
-------------------------------------
-
-Flask-BabelEx must be initialized:
-
-    - After Flask-User initialization
+    - After Flask initialization
     - After the app config has been loaded
     - Before Flask-User initialization
 
 Example::
 
     from flask import Flask, request
-    from flask_babelex import Babel
+    from flask_babel import Babel
     from flask_user import UserManager
         ...
     # Setup Flask
@@ -57,7 +51,7 @@ Example::
     # Read applicaton config
     app.config.from_object('app.config.settings')
         ...
-    # Initialize Flask-BabelEx
+    # Initialize Flask-Babel
     babel = Babel(app)
         ...
     # Initialize Flask-User
