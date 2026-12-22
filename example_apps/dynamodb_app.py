@@ -18,7 +18,7 @@ import uuid
 # os.getenv() enables configuration through OS environment variables
 class ConfigClass(object):
     # Flask settings
-    SECRET_KEY = os.getenv('SECRET_KEY', 'THIS IS AN INSECURE SECRET')
+    SECRET_KEY = os.getenv('SECRET_KEY', 'This is an INSECURE secret!! DO NOT use this in production!!')
     CSRF_ENABLED = True
 
     # Flask-Mail settings
@@ -120,5 +120,5 @@ def create_app():
 # Start development web server
 app = create_app()
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(port=5000, debug=True)    # Never expose the debugger with host='0.0.0.0'
 

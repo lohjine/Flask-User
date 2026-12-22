@@ -9,12 +9,12 @@ We want to be transparent about what this package can and can not do.
 
 Python versions
 ---------------
-Flask-User has been tested with Python 3.8 through 3.13.
+Flask-User has been tested with Python 3.10 through 3.14.
 
 
 Flask versions
 --------------
-Flask-User works with Flask 0.9+
+Flask-User works with Flask 3.0+
 
 
 Supported Databases

@@ -51,12 +51,11 @@ setup(
         'Natural Language :: Ukrainian',
         'Operating System :: OS Independent',
         'Programming Language :: Python',
-        'Programming Language :: Python :: 3.8',
-        'Programming Language :: Python :: 3.9',
         'Programming Language :: Python :: 3.10',
         'Programming Language :: Python :: 3.11',
         'Programming Language :: Python :: 3.12',
         'Programming Language :: Python :: 3.13',
+        'Programming Language :: Python :: 3.14',
         'Topic :: Internet :: WWW/HTTP :: Dynamic Content',
         'Topic :: Security',
         'Topic :: Software Development',
@@ -64,11 +63,11 @@ setup(
         'Topic :: Software Development :: Libraries :: Python Modules',
     ],
 
-    packages=find_packages(exclude=['flask_user.tests', 'flask_user.tests.*']),
+    packages=find_packages(include=['flask_user', 'flask_user.*'], exclude=['flask_user.tests', 'flask_user.tests.*']),
     include_package_data=True,    # Tells setup to use MANIFEST.in
     zip_safe=False,    # Do not zip as it will make debugging harder
 
-    python_requires='>=3.8',
+    python_requires='>=3.10',
     install_requires=[
         'bcrypt>=4,<5',
         'cryptography>=42',
@@ -78,9 +77,12 @@ setup(
         'Flask-Mail>=0.9.1',
         'Flask-SQLAlchemy>=3.1',
         'Flask-WTF>=1.2',
-        'passlib>=1.7',
+        'passlib>=1.9',
     ],
     extras_require={
+        'i18n': [
+            'Flask-Babel>=4',
+        ],
         'mongo': [
             'Flask-MongoEngine',
             'mongoengine',
@@ -92,7 +94,7 @@ setup(
             'Flask-Flywheel',
         ],
         'sendgrid': [
-            'sendgrid',
+            'sendgrid>=6',
         ],
         'sendmail': [
             'Flask-Sendmail',
@@ -102,7 +104,7 @@ setup(
             'mongoengine',
             'pynamodb',
             'Flask-Flywheel',
-            'sendgrid',
+            'sendgrid>=6',
             'Flask-Sendmail',
         ],
     },

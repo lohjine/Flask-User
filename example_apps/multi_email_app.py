@@ -53,7 +53,7 @@ def create_app():
         last_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
 
         # Relationship
-        user_emails = db.relationship('UserEmail')
+        user_emails = db.relationship('UserEmail', back_populates='user')
 
 
     # Define UserEmail DataModel.
@@ -68,15 +68,15 @@ def create_app():
         is_primary = db.Column(db.Boolean(), nullable=False, default=False)
 
         # Relationship
-        user = db.relationship('User', uselist=False)
+        user = db.relationship('User', back_populates='user_emails', uselist=False)
 
 
     # Create all database tables
-    db.create_all()
+    with app.app_context():
+        db.create_all()
 
-    # Setup Flask-User
-    db_adapter = SQLAlchemyAdapter(db, User, UserEmailClass=UserEmail)        # Register the User data-model
-    user_manager = UserManager(db_adapter, app)     # Initialize Flask-User
+    # Setup Flask-User and specify the User and UserEmail data-models
+    user_manager = UserManager(app, db, User, UserEmailClass=UserEmail)
 
     # The Home page is accessible to anyone
     @app.route('/')
@@ -111,5 +111,5 @@ def create_app():
 # Start development web server
 if __name__=='__main__':
     app = create_app()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(port=5000, debug=True)    # Never expose the debugger with host='0.0.0.0'
 

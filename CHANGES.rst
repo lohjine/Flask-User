@@ -23,12 +23,75 @@ For non-customized Flask-User apps, the porting is relatively straightforward.
 See the 'Porting from v0.6 to v1.0+' section in our docs.
 
 * Unreleased:
+
+  Upgrade notes -- please read these when you update an existing app:
+
+    * Remove ``|safe`` from the flash messages in your own page template
+      (``{{ message|safe }}`` becomes ``{{ message }}``). Use
+      ``flash(Markup(...))`` for your own messages that contain HTML.
+    * If you customized ``manage_emails.html``: the email actions now need a
+      ``POST`` form with a CSRF token. Copy the new template as a starting point.
+    * The built-in templates now use Bootstrap 5. Apps that kept a Bootstrap 3
+      layout should also keep their own copies of the ``flask_user`` templates.
+    * ``generate_confirm_email_token()`` now takes the User (or UserEmail)
+      object instead of its ID. Confirmation and reset links that were sent
+      before this update stop working; users can request new ones.
+    * Python 3.10 or higher and passlib 1.9 or higher are required.
+
+  Security fixes:
+
+    * Signing in with a wildcard such as ``%@example.com`` matched other users.
+      Emails and usernames are now compared exactly (and case insensitive).
+      This also fixes sign-in for ``john_doe@...`` when ``johnxdoe@...`` exists.
+    * Confirmation links only confirm the email address they were sent to.
+      Before, a link could confirm an email address that was entered later.
+    * Confirmation links sign in only once. They kept working as a password-less
+      sign-in link until they expired.
+    * Opening a reset password link no longer confirms the email address. This
+      now happens after the password has been replaced, and for the address that
+      received the link.
+    * Flash messages are escaped. The address of a forbidden page was shown as
+      HTML, which allowed cross-site scripting.
+    * Disabled accounts are signed out right away, instead of keeping access
+      until their session or 'remember me' cookie expires.
+    * Deleting, confirming and selecting a primary email requires a ``POST`` with
+      a CSRF token, and only a confirmed email can become the primary email.
+    * The resend confirmation form and the sign-in response time no longer reveal
+      which emails are registered.
+
+  Other fixes:
+
+    * Users stay signed in after changing their own password. Their other
+      sessions are still signed out.
+    * Fixed errors (HTTP 500) for sessions of deleted accounts, and for signing
+      in to an account without a password.
+    * ``current_user == user`` now works. It was always false.
+    * ``form.validate_on_submit()`` now works with the Flask-User forms.
+    * ``USER_IFIND_MODE = 'nocase_collation'`` is honored for SQL databases.
+    * The registration email asks to confirm the email in its subject again.
+    * ``MAIL_DEFAULT_SENDER`` may be a ``(name, email)`` tuple.
+    * Wrong SMTP credentials are reported as such, and not as a connection error.
+    * Fixed the SendGrid adapter for sendgrid 6, and case insensitive lookups in
+      the PynamoDB adapter. Adapters no longer print emails to the console.
+
+  Improvements:
+
+    * Translations work again. They now use Flask-Babel
+      (``pip install Flask-User[i18n]``), because Flask-BabelEx does not support
+      Flask 3. Translation files no longer need to be compiled.
+    * The built-in templates use Bootstrap 5, loaded with integrity hashes, and
+      tell password managers which field is which.
+    * Support for Python 3.14.
+    * The example apps work again, and no longer expose the debugger to the
+      network. They are no longer installed along with the package.
+
+  Earlier changes:
+
     * Fixed open redirects through ``make_safe_url`` (PYSEC-2021-337): URLs
       whose host is hidden behind backslashes, extra slashes, percent-encoded
       separators, or control characters now resolve to ``/`` instead of
       leaving the site. Covered by ``flask_user/tests/test_safe_url.py``.
-    * Dropped Python 2 and legacy Python 3 classifier support. The package now
-      declares Python 3.8+ support and uses a Python 3-only tox matrix.
+    * Dropped Python 2 and legacy Python 3 support.
     * Removed Python 2 urllib and Flask-WTF import fallbacks and obsolete
       ``from __future__ import print_function`` imports.
     * Updated development dependency floors for the modern Flask 3 and

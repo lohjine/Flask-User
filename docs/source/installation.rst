@@ -32,6 +32,7 @@ The default installation supports the maintained SQLAlchemy and SMTP path.
 Legacy optional adapters are available through extras when an application
 explicitly needs them::
 
+    pip install Flask-User[i18n]       # Translations, through Flask-Babel
     pip install Flask-User[mongo]      # Flask-MongoEngine/MongoEngine
     pip install Flask-User[pynamodb]   # PynamoDB
     pip install Flask-User[dynamodb]   # Flask-Flywheel

@@ -37,18 +37,19 @@ Well documented
 Additional features
 -------------------
 * **MIT License**
-* **Tested** on Python 3.8 through 3.13. Coverage: Over 90%.
+* **Tested** on Python 3.10 through 3.14. Coverage: Over 90%.
 * **Event hooking** -- Through efficient signals.
 * **Support for multiple emails per user**
 
 Minimal Requirements
 --------------------
-- bcrypt 2.0+
-- cryptography 1.6+
-- Flask 0.9+
-- Flask-Login 0.2+
-- Flask-WTF 0.9+
-- passlib 1.7+
+- Python 3.10+
+- bcrypt 4+
+- cryptography 42+
+- Flask 3.0+
+- Flask-Login 0.6.3+
+- Flask-WTF 1.2+
+- passlib 1.9+
 
 Alternatives
 ------------

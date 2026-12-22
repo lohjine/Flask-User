@@ -13,7 +13,7 @@ The Basic App builds on the QuickStart App by adding the following features:
 - Enable translations
 
 Unlike the QuickStart App, the Basic App requires proper SMTP settings
-and the installation of ``Flask-BabelEx``.
+and the installation of ``Flask-Babel``.
 
 Create a development environment
 --------------------------------
@@ -31,11 +31,8 @@ Install required Python packages
 --------------------------------
 ::
 
-   # Uninstall Flask-Babel if needed
-   pip uninstall Flask-Babel
-
-   # Install Flask-BabelEx and Flask-User
-   pip install Flask-BabelEx
+   # Install Flask-Babel and Flask-User
+   pip install Flask-Babel
    pip install Flask-User
 
 Create the basic_app.py file
@@ -48,7 +45,7 @@ Create the basic_app.py file
 .. literalinclude:: ../../example_apps/basic_app.py
    :language: python
    :linenos:
-   :emphasize-lines: 11, 25-32, 56-57, 88-89, 133, 151
+   :emphasize-lines: 11, 25-32, 56-57, 88-89, 135, 152
 
 - Lines 25-32 configure ``Flask-Mail``. Make sure to use the correct settings or emails
    will not be sent.
@@ -109,7 +106,7 @@ then you may have specified incorrect SMTP settings.
 If you receive a SQLAlchemy error message, you may be using an old DB schema.
 Delete the quickstart_app.sqlite file and restart the app.
 
-If you don't see any translations, you may not have installed ``Flask-BabelEx``,
+If you don't see any translations, you may not have installed ``Flask-Babel``,
 or you may not have prioritized a supported language in your browser settings.
 
 --------

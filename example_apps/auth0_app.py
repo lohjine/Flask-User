@@ -56,7 +56,8 @@ def create_app():
         last_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
 
     # Create all database tables
-    db.create_all()
+    with app.app_context():
+        db.create_all()
 
     # Setup Flask-User and specify the User data-model
     user_manager = UserManager(app, db, User)
@@ -100,5 +101,5 @@ def create_app():
 # Start development web server
 if __name__=='__main__':
     app = create_app()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(port=5000, debug=True)    # Never expose the debugger with host='0.0.0.0'
 

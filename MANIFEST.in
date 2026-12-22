@@ -1,3 +1,5 @@
 include AUTHORS.rst CHANGES.rst LICENSE.txt README.rst
 recursive-include flask_user *.py *.html *.txt *.cfg *.pot *.mo *.po
+prune flask_user/tests
+global-exclude __pycache__/* *.py[cod]
 

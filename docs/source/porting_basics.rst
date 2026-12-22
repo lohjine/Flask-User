@@ -12,10 +12,10 @@ Package installs
     # Remove unused Python packages
     pip uninstall Flask-User     # Uninstall v0.6
     pip uninstall py-crypt       # This may already be absent
-    pip uninstall Flask-Babel    # We're requiring Flask-BabelEx now
+    pip uninstall Flask-BabelEx  # It does not support Flask 3
 
     # Install new Python packages
-    pip install Flask-BabelEx    # Only if you require internationalization
+    pip install Flask-Babel      # Only if you require internationalization
     pip install Flask-User       # Install v1.0
 
 Use: ``pip freeze | grep Flask-User`` to show the installed Flask-User version,

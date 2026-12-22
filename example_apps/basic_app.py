@@ -5,8 +5,8 @@
 # - Using string-based templates (instead of file-based templates)
 
 import datetime
-from flask import Flask, request, render_template_string
-from flask_babelex import Babel
+from flask import Flask, render_template_string
+from flask_babel import Babel
 from flask_sqlalchemy import SQLAlchemy
 from flask_user import current_user, login_required, roles_required, UserManager, UserMixin
 
@@ -46,7 +46,7 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(__name__+'.ConfigClass')
 
-    # Initialize Flask-BabelEx
+    # Initialize Flask-Babel
     babel = Babel(app)
 
     # Initialize Flask-SQLAlchemy
@@ -88,30 +88,31 @@ def create_app():
     # Setup Flask-User and specify the User data-model
     user_manager = UserManager(app, db, User)
 
-    # Create all database tables
-    db.create_all()
+    with app.app_context():
+        # Create all database tables
+        db.create_all()
 
-    # Create 'member@example.com' user with no roles
-    if not User.query.filter(User.email == 'member@example.com').first():
-        user = User(
-            email='member@example.com',
-            email_confirmed_at=datetime.datetime.utcnow(),
-            password=user_manager.hash_password('Password1'),
-        )
-        db.session.add(user)
-        db.session.commit()
+        # Create 'member@example.com' user with no roles
+        if not User.query.filter(User.email == 'member@example.com').first():
+            user = User(
+                email='member@example.com',
+                email_confirmed_at=datetime.datetime.now(),
+                password=user_manager.hash_password('Password1'),
+            )
+            db.session.add(user)
+            db.session.commit()
 
-    # Create 'admin@example.com' user with 'Admin' and 'Agent' roles
-    if not User.query.filter(User.email == 'admin@example.com').first():
-        user = User(
-            email='admin@example.com',
-            email_confirmed_at=datetime.datetime.utcnow(),
-            password=user_manager.hash_password('Password1'),
-        )
-        user.roles.append(Role(name='Admin'))
-        user.roles.append(Role(name='Agent'))
-        db.session.add(user)
-        db.session.commit()
+        # Create 'admin@example.com' user with 'Admin' and 'Agent' roles
+        if not User.query.filter(User.email == 'admin@example.com').first():
+            user = User(
+                email='admin@example.com',
+                email_confirmed_at=datetime.datetime.now(),
+                password=user_manager.hash_password('Password1'),
+            )
+            user.roles.append(Role(name='Admin'))
+            user.roles.append(Role(name='Agent'))
+            db.session.add(user)
+            db.session.commit()
 
     # The Home page is accessible to anyone
     @app.route('/')
@@ -169,4 +170,4 @@ def create_app():
 # Start development web server
 if __name__ == '__main__':
     app = create_app()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(port=5000, debug=True)    # Never expose the debugger with host='0.0.0.0'

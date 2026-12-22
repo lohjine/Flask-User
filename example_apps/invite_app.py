@@ -1,9 +1,8 @@
 import os
-from flask import Flask, redirect, render_template_string, request, url_for
-from flask_babelex import Babel
+from flask import Flask, render_template_string
+from flask_babel import Babel
 from flask_sqlalchemy import SQLAlchemy
-from flask_user import confirmed_email_required, utils, login_required, \
-                        UserManager, UserMixin
+from flask_user import login_required, UserManager, UserMixin
 from flask_user.signals import user_sent_invitation, user_registered
 
 # Use a Class-based config to avoid needing a 2nd file
@@ -45,12 +44,7 @@ def create_app(test_config=None):                   # For automated tests
 
     # Initialize Flask extensions
     db = SQLAlchemy(app)                            # Initialize Flask-SQLAlchemy
-    babel = Babel(app)                              # Initialize Flask-BabelEx
-    @babel.localeselector
-    def get_locale():
-        translations = [str(translation) for translation in babel.list_translations()]
-        language = request.accept_languages.best_match(translations)
-        return language
+    babel = Babel(app)                              # Initialize Flask-Babel
 
     # Define the User data-model. Make sure to add flask_user UserMixin !!!
     class User(db.Model, UserMixin):
@@ -68,7 +62,7 @@ def create_app(test_config=None):                   # For automated tests
         email_confirmed_at = db.Column(db.DateTime(), nullable=True)
 
         # User information
-        is_enabled = db.Column(db.Boolean(), nullable=False, server_default='0')
+        active = db.Column(db.Boolean(), nullable=False, server_default='0')
         first_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
         last_name = db.Column(db.String(100, collation='NOCASE'), nullable=False, server_default='')
 
@@ -82,11 +76,11 @@ def create_app(test_config=None):                   # For automated tests
         invited_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
 
     # Create all database tables
-    db.create_all()
+    with app.app_context():
+        db.create_all()
 
-    # Setup Flask-User
-    db_adapter = SQLAlchemyAdapter(db, User, UserInvitationClass=UserInvitation)       # Select database adapter
-    user_manager = UserManager(db_adapter, app)     # Init Flask-User and bind to app
+    # Setup Flask-User and specify the User and UserInvitation data-models
+    user_manager = UserManager(app, db, User, UserInvitationClass=UserInvitation)
 
     @user_registered.connect_via(app)
     def after_registered_hook(sender, user, user_invitation):
@@ -114,16 +108,10 @@ def create_app(test_config=None):                   # For automated tests
                 {% endif %}
             {% endblock %}
             """)
-        user_manager = current_app.user_manager
-        if user_manager.call_or_get(current_user.is_authenticated):
-            return redirect(url_for('user_profile_page'))
-        else:
-            return redirect(url_for('user.login'))
 
     # The Profile page requires a logged-in user
     @app.route('/user/profiles')
     @login_required                                 # Use of @login_required decorator
-    @confirmed_email_required
     def user_profile_page():
         return render_template_string("""
             {% extends "flask_user_layout.html" %}
@@ -149,5 +137,5 @@ def create_app(test_config=None):                   # For automated tests
 # Start development web server
 if __name__=='__main__':
     app = create_app()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(port=5000, debug=True)    # Never expose the debugger with host='0.0.0.0'
 
